@@ -190,6 +190,18 @@ class GameRoom:
         candidate = _CTRL_CHARS_RE.sub("", str(pwd or "")).strip()[:64]
         return hmac.compare_digest(candidate, self.password)
 
+    def is_registered_fighter(self, username: str) -> bool:
+        """ตรวจว่าผู้เล่นเป็นนักรบที่อยู่ในปฏิบัติการนี้อยู่แล้วหรือไม่ (เพื่ออนุญาตให้เชื่อมกลับเมื่อเน็ตหลุด แต่กันคนนอกเข้าแทรกระหว่างรบ)"""
+        uname = str(username or "").strip()
+        if not uname:
+            return False
+        pl = self.players.get(uname)
+        if pl and not pl.get("is_bot") and not pl.get("is_spectator"):
+            return True
+        if self.get_registered_team(uname) in ("alpha", "bravo"):
+            return True
+        return False
+
     def to_summary_dict(self):
         counts = self.get_counts()
         ms = self.match_state or {}
@@ -198,6 +210,13 @@ class GameRoom:
             next_at = float(ms.get("next_round_at", 0.0) or 0.0)
             if next_at > 0:
                 rem_sec = max(1, int(math.ceil(next_at - time.time())))
+        fighters = set()
+        for uname, pl in list(self.players.items()):
+            if pl and not pl.get("is_bot") and not pl.get("is_spectator"):
+                fighters.add(uname)
+        for uname, tid in list((getattr(self, "team_registry", None) or {}).items()):
+            if tid in ("alpha", "bravo"):
+                fighters.add(uname)
         return {
             "id": self.id,
             "name": self.name,
@@ -219,6 +238,7 @@ class GameRoom:
             "bravo_humans": counts["bravo_humans"],
             "alpha_name": TEAM_INFO["alpha"]["name"],
             "bravo_name": TEAM_INFO["bravo"]["name"],
+            "fighters": sorted(fighters),
             "round_num": ms.get("round_num", 1),
             "max_rounds": ms.get("max_rounds", 5),
             "round_over": bool(ms.get("round_over", False)),

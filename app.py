@@ -932,6 +932,17 @@ def get_or_create_player(username, preferred_team=None, room_id=None):
         is_spectator = bool(session.get("is_spectator")) if has_request_context() else False
         room_map = getattr(room, "map_name", "command_center.txt" if room.id in ("command_hq", "default") else "mission_base.txt")
 
+        # หากปฏิบัติการเริ่มการรบแล้ว (playing) ผู้เล่นใหม่ที่ไม่ใช่นักรบเดิมในห้องจะเข้าได้เฉพาะโหมดผู้ชมเท่านั้น
+        if (
+            room.id not in ("command_hq", "default")
+            and room.status == "playing"
+            and username not in players
+            and not room.is_registered_fighter(username)
+        ):
+            is_spectator = True
+            if has_request_context():
+                session["is_spectator"] = True
+
         if username not in players:
             if is_spectator:
                 players[username] = {
@@ -1747,6 +1758,14 @@ def api_join_room():
             })
 
         # 2. กรณีเลือกบทบาท "ผู้เล่น" (Player Mode)
+        # ป้องกันผู้เล่นใหม่เข้าแทรกปฏิบัติการที่เริ่มการรบไปแล้ว (ยกเว้นนักรบเดิมที่เชื่อมต่อกลับเข้ามา)
+        if room.status == "playing" and not room.is_registered_fighter(username):
+            return jsonify({
+                "status": "error",
+                "spectator_only": True,
+                "msg": "ปฏิบัติการนี้เริ่มการรบไปแล้ว ผู้เล่นอื่นไม่สามารถเข้าร่วมรบได้ สามารถเข้าได้เฉพาะโหมดผู้ชม (Spectator) เท่านั้น"
+            }), 403
+
         session["is_spectator"] = False
         counts = room.get_counts()
         if counts["players"] >= 8 and username not in room.players:
@@ -1947,6 +1966,16 @@ def room_team_lobby(room_id):
 
     if username:
         session["username"] = username
+        # หากปฏิบัติการเริ่มการรบไปแล้วและไม่ใช่สมาชิกเดิมในห้อง ให้เข้าเป็นผู้ชมเท่านั้น
+        if (
+            room.id not in ("command_hq", "default")
+            and room.status == "playing"
+            and not room.is_registered_fighter(username)
+        ):
+            session["is_spectator"] = True
+            get_or_create_player(username, room_id=room.id)
+            room.touch()
+            return redirect(url_for("game_page", room_id=room.id, username=username))
         # ถ้าผู้เล่นอยู่ในห้องอยู่แล้ว ให้คงทีมเดิมไว้เสมอ (ไม่สลับฝั่งมั่วเมื่อ F5)
         if username in room.players:
             p = room.players[username]

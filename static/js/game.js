@@ -6876,15 +6876,22 @@ async function openActiveTeamsMenu() {
             return;
         }
 
+        const myUser = (playerState && playerState.username) || getCurrentUsername();
         const items = rooms.map(r => {
-            const statusLabel = r.status === "playing" ? "กำลังปฏิบัติการ" : "กำลังรอผู้เข้าร่วม";
-            // รูปแบบตามคำขอเป๊ะ: "the wars team , สถานะ: กำลังรอผู้เข้าร่วม : สมาชิก ทหาร 3/4 ผู้ก่อการร้าย 4/4"
+            const isPlaying = r.status === "playing";
+            const isMyRoomFighter = Array.isArray(r.fighters) && myUser && r.fighters.includes(myUser);
+            const statusLabel = isPlaying
+                ? (isMyRoomFighter ? "กำลังปฏิบัติการ — เชื่อมต่อกลับได้" : "กำลังปฏิบัติการ — เข้าได้เฉพาะผู้ชม")
+                : "กำลังรอผู้เข้าร่วม";
             const teamTitle = `${r.name} , สถานะ: ${statusLabel} : สมาชิก ทหาร ${r.alpha_count}/4 ผู้ก่อการร้าย ${r.bravo_count}/4`;
             const pwdLabel = r.has_password ? " มีรหัสผ่าน" : " สาธารณะ";
             const creatorLabel = `หัวหน้าทีม: ${r.creator || "ระบบ"}`;
+            const hintLabel = isPlaying
+                ? (isMyRoomFighter ? "(กด Enter เพื่อกลับเข้าสู่การรบ หรือเข้าเป็นผู้ชม)" : "(เริ่มปฏิบัติการแล้ว — กด Enter เพื่อเข้าเป็นผู้ชมเท่านั้น)")
+                : "(กด Enter เพื่อเลือกฝ่ายเข้าร่วม)";
             return {
                 title: teamTitle,
-                subtitle: `${pwdLabel} | ${creatorLabel} (กด Enter เพื่อเลือกฝ่ายเข้าร่วม)`,
+                subtitle: `${pwdLabel} | ${creatorLabel} ${hintLabel}`,
                 action: () => { openJoinTeamOptions(r); }
             };
         });
@@ -6907,33 +6914,61 @@ async function openActiveTeamsMenu() {
 }
 
 function openJoinTeamOptions(room) {
-    const statusLabel = room.status === "playing" ? "กำลังปฏิบัติการ" : "กำลังรอผู้เข้าร่วม";
+    const isPlaying = room.status === "playing";
+    const myUser = (playerState && playerState.username) || getCurrentUsername();
+    const isMyRoomFighter = Array.isArray(room.fighters) && myUser && room.fighters.includes(myUser);
+    const statusLabel = isPlaying ? "กำลังปฏิบัติการ" : "กำลังรอผู้เข้าร่วม";
     const titleText = `${room.name} (${statusLabel})`;
 
-    const items = [
-        {
+    const items = [];
+    if (isPlaying && !isMyRoomFighter) {
+        // ปฏิบัติการเริ่มแล้ว: ผู้เล่นอื่นเข้าได้เฉพาะโหมดผู้ชมเท่านั้น
+        items.push({
+            title: " 👁️ เข้ารับชมการต่อสู้ (โหมดผู้ชม Spectator)",
+            subtitle: "ปฏิบัติการนี้เริ่มการรบแล้ว สามารถเข้าสังเกตการณ์และฟังเสียงพากย์สดได้เฉพาะโหมดผู้ชมเท่านั้น",
+            action: () => { executeJoinTeam(room, "spectator", true); }
+        });
+    } else if (isPlaying && isMyRoomFighter) {
+        // นักรบเดิมที่หลุดออกไปแล้วกำลังเชื่อมต่อกลับ
+        items.push({
+            title: " 🔄 กลับเข้าสู่การรบ (เชื่อมต่อตัวละครเดิมต่อ)",
+            subtitle: "กลับเข้าควบคุมตัวละครเดิมของคุณในปฏิบัติการนี้ทันที",
+            action: () => { executeJoinTeam(room, "", false); }
+        });
+        items.push({
+            title: " 👁️ เข้ารับชมการต่อสู้ (ผู้ชม Spectator)",
+            subtitle: "เข้าสังเกตการณ์การสู้รบของทั้งสองฝ่าย โดยไม่ลงเล่น",
+            action: () => { executeJoinTeam(room, "spectator", true); }
+        });
+    } else {
+        items.push({
             title: ` เข้าร่วมฝ่ายทหาร (หน่วยรบพิเศษ) [สมาชิก ${room.alpha_count}/4]`,
             subtitle: "เข้าร่วมสังกัดหน่วยรบพิเศษทหารเพื่อออกรบ",
             action: () => { executeJoinTeam(room, "alpha", false); }
-        },
-        {
+        });
+        items.push({
             title: ` เข้าร่วมฝ่ายผู้ก่อการร้าย [สมาชิก ${room.bravo_count}/4]`,
             subtitle: "เข้าร่วมสังกัดกองกำลังผู้ก่อการร้ายเพื่อออกรบ",
             action: () => { executeJoinTeam(room, "bravo", false); }
-        },
-        {
-            title: " เข้ารับชมการต่อสู้ (ผู้ชม Spectator)",
+        });
+        items.push({
+            title: " 👁️ เข้ารับชมการต่อสู้ (ผู้ชม Spectator)",
             subtitle: "เข้าสังเกตการณ์การสู้รบของทั้งสองฝ่าย โดยไม่ลงเล่น",
             action: () => { executeJoinTeam(room, "spectator", true); }
-        },
-        {
-            title: " ย้อนกลับไปรายชื่อทีม",
-            subtitle: "กลับสู่หน้ารายชื่อทีมทั้งหมด",
-            action: () => { openActiveTeamsMenu(); }
-        }
-    ];
+        });
+    }
+    items.push({
+        title: " ย้อนกลับไปรายชื่อปฏิบัติการ",
+        subtitle: "กลับสู่หน้ารายชื่อปฏิบัติการทั้งหมด",
+        action: () => { openActiveTeamsMenu(); }
+    });
 
-    openAccessibleMenu(` เลือกฝ่ายในทีม "${titleText}"`, items);
+    openAccessibleMenu(
+        isPlaying && !isMyRoomFighter
+            ? ` "${titleText}" — เริ่มปฏิบัติการแล้ว (เข้าได้เฉพาะผู้ชม)`
+            : ` เลือกฝ่ายในทีม "${titleText}"`,
+        items
+    );
 }
 
 async function executeJoinTeam(room, teamSide, isSpectator) {

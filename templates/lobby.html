@@ -1344,11 +1344,15 @@
                 bravoDotsHtml += `<span class="slot-dot ${i < bravoCount ? 'filled-bravo' : ''}"></span>`;
             }
 
+            const myLobbyUser = (document.getElementById('soldier-name-input')?.value || localStorage.getItem('pk_soldier_name') || '').trim();
+            const isMyRoomFighter = Array.isArray(r.fighters) && myLobbyUser && r.fighters.includes(myLobbyUser);
             let playBtnHtml = "";
-            if (isFull) {
+            if (isPlaying && !isMyRoomFighter) {
+                playBtnHtml = `<button type="button" class="game-btn btn-join-room" disabled style="background:#1e293b !important; border:1px solid #475569 !important; color:#94a3b8 !important; cursor:not-allowed !important; opacity:0.85;">🔒 เริ่มปฏิบัติการแล้ว (เข้าได้เฉพาะผู้ชม)</button>`;
+            } else if (isFull && !isMyRoomFighter) {
                 playBtnHtml = `<button type="button" class="game-btn btn-join-room" disabled style="background:#1e293b !important; border:1px solid #475569 !important; color:#94a3b8 !important; cursor:not-allowed !important; opacity:0.85;"> ห้องเต็มแล้ว (8/8)</button>`;
             } else {
-                const btnLabel = isPlaying ? " เข้าร่วมรบทันที" : " เข้าห้องเตรียมพร้อม";
+                const btnLabel = isPlaying ? "🔄 กลับเข้าสู่การรบ" : " เข้าห้องเตรียมพร้อม";
                 playBtnHtml = `<button type="button" class="game-btn primary-btn btn-join-room" onclick="openJoinTeamModal('${r.id}', '${escapeHtml(r.name)}', ${r.has_password}, ${alphaCount}, ${bravoCount})">${btnLabel}</button>`;
             }
 
