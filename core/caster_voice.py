@@ -46,6 +46,11 @@ CASTER_SCRIPTS = {
         "style": _CASTER_STYLE_HYPE,
         "text": "ศึกดวลเดือดเริ่มต้นขึ้นแล้ว มาดูกันครับท่านผู้ชมว่าฝ่ายไหนจะคุมพื้นที่กลางเกาะได้ก่อน!",
     },
+    "round_start_3": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST_HYPE,
+        "text": "เอาล่ะค่ะท่านผู้ชม เริ่มรอบใหม่กันแล้ว มาลุ้นกันว่าแผนรอบนี้ฝั่งไหนจะเฉียบกว่ากัน!",
+    },
     "final_round": {
         "voice": "Puck",
         "style": _CASTER_STYLE_CLIMAX,
@@ -117,6 +122,11 @@ CASTER_SCRIPTS = {
         "style": _CASTER_STYLE_HYPE,
         "text": "ยิงร่วงไปอีกคนครับ! ฝ่ายทหารไล่บี้ไม่ปล่อยเลย!",
     },
+    "alpha_takedown_6": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST_HYPE,
+        "text": "คมมากค่ะ! หน่วยรบพิเศษยิงสอยฝ่ายตรงข้ามร่วงลงไปอีกหนึ่งแล้ว!",
+    },
     "bravo_takedown_1": {
         "voice": "Puck",
         "style": _CASTER_STYLE_HYPE,
@@ -141,6 +151,11 @@ CASTER_SCRIPTS = {
         "voice": "Puck",
         "style": _CASTER_STYLE_HYPE,
         "text": "ร่วงไปอีกนายครับ! ผู้ก่อการร้ายสวนกลับได้เจ็บแสบมาก!",
+    },
+    "bravo_takedown_6": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST_HYPE,
+        "text": "ฝ่ายผู้ก่อการร้ายดักจังหวะนี้แม่นมากค่ะ เก็บหน่วยรบพิเศษลงไปได้อีกหนึ่งคน!",
     },
 
     # Double Kill / Hot Streak
@@ -201,6 +216,16 @@ CASTER_SCRIPTS = {
         "style": _CASTER_STYLE_ANALYST_HYPE,
         "text": "เจอกันจังๆ แล้วค่ะท่านผู้ชม! ทั้งสองฝั่งสาดกระสุนใส่กันไม่ยั้ง!",
     },
+    "firefight_8": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST_HYPE,
+        "text": "โอ้โห เสียงปืนดังถี่มากค่ะตอนนี้! ทั้งสองฝั่งบวกกันกลางสนามไม่มีใครยอมถอยเลย!",
+    },
+    "firefight_9": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST_HYPE,
+        "text": "แลกกระสุนกันเดือดสุดๆ ค่ะท่านผู้ชม! ช็อตนี้ใครคุมเป้าได้นิ่งกว่าชนะแน่นอน!",
+    },
 
     # =========================================================================
     # 3. ชุบชีวิตพลิกเกม, เติมเลือดเฉียดตาย & อาวุธระดับสูง
@@ -235,6 +260,11 @@ CASTER_SCRIPTS = {
         "style": _CASTER_STYLE_ANALYST_HYPE,
         "text": "ช่วยดึงเพื่อนฟื้นกลับมาลุยต่อได้แล้วค่ะ! ทีมเวิร์คยอดเยี่ยมมาก!",
     },
+    "revive_7": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST_HYPE,
+        "text": "โอ้โห กล้ามากค่ะ! วิ่งฝ่าอันตรายเข้ามาดึงเพื่อนกลับขึ้นมายืนได้สำเร็จ!",
+    },
     "clutch_heal_1": {
         "voice": "Puck",
         "style": _CASTER_STYLE_HYPE,
@@ -249,6 +279,11 @@ CASTER_SCRIPTS = {
         "voice": "Puck",
         "style": _CASTER_STYLE_HYPE,
         "text": "รอดหวุดหวิดครับท่านผู้ชม! ปั๊มเลือดสวนกลับมาได้ทันแบบเส้นยาแดงผ่าแปด!",
+    },
+    "clutch_heal_4": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST_HYPE,
+        "text": "เกือบไม่รอดแล้วค่ะเมื่อกี้ แต่ยังรีบกดถุงเลือดยื้อชีวิตกลับมาได้ทันเวลา!",
     },
     "high_tier_loot_1": {
         "voice": "Aoede",
@@ -299,10 +334,20 @@ CASTER_SCRIPTS = {
         "style": _CASTER_STYLE_TACTICAL,
         "text": "ตอนนี้หน่วยรบพิเศษกุมความได้เปรียบและกำลังไล่กดดันอย่างเต็มที่ครับ!",
     },
+    "alpha_advantage_2": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST,
+        "text": "ตอนนี้รูปเกมเทมาทางหน่วยรบพิเศษชัดเจนเลยค่ะ จำนวนคนได้เปรียบมาก!",
+    },
     "bravo_advantage": {
         "voice": "Puck",
         "style": _CASTER_STYLE_TACTICAL,
         "text": "ฝ่ายผู้ก่อการร้ายคุมจังหวะเกมไว้ได้หมดแล้วครับตอนนี้!",
+    },
+    "bravo_advantage_2": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST,
+        "text": "ฝ่ายผู้ก่อการร้ายคุมความได้เปรียบไว้ในมือหมดแล้วค่ะตอนนี้ กดดันหนักมาก!",
     },
 
     # =========================================================================
@@ -481,6 +526,11 @@ CASTER_SCRIPTS = {
         "style": _CASTER_STYLE_TACTICAL,
         "text": "หัวหน้าหน่วยรบพิเศษสั่งเร่งเข้าช่วยและชุบชีวิตเพื่อนร่วมทีมแล้วครับ!",
     },
+    "order_alpha_help_ally_2": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST,
+        "text": "ฝั่งหน่วยรบพิเศษส่งสัญญาณสั่งทีมเร่งเข้าไปช่วยเพื่อนที่ล้มอยู่แล้วค่ะ!",
+    },
     "order_bravo_help_ally": {
         "voice": "Puck",
         "style": _CASTER_STYLE_TACTICAL,
@@ -529,23 +579,23 @@ CASTER_SCRIPTS = {
 }
 
 CASTER_EVENT_MAP = {
-    "round_start": ["round_start_1", "round_start_2"],
+    "round_start": ["round_start_1", "round_start_2", "round_start_3"],
     "final_round": ["final_round"],
     "match_point_alpha": ["match_point_alpha"],
     "match_point_bravo": ["match_point_bravo"],
     "first_blood": ["first_blood_1", "first_blood_2", "first_blood_3", "first_blood_4", "first_blood_5"],
-    "alpha_takedown": ["alpha_takedown_1", "alpha_takedown_2", "alpha_takedown_3", "alpha_takedown_4", "alpha_takedown_5"],
-    "bravo_takedown": ["bravo_takedown_1", "bravo_takedown_2", "bravo_takedown_3", "bravo_takedown_4", "bravo_takedown_5"],
+    "alpha_takedown": ["alpha_takedown_1", "alpha_takedown_2", "alpha_takedown_3", "alpha_takedown_4", "alpha_takedown_5", "alpha_takedown_6"],
+    "bravo_takedown": ["bravo_takedown_1", "bravo_takedown_2", "bravo_takedown_3", "bravo_takedown_4", "bravo_takedown_5", "bravo_takedown_6"],
     "double_kill": ["double_kill_1", "double_kill_2", "double_kill_3", "double_kill_4"],
-    "firefight": ["firefight_1", "firefight_2", "firefight_3", "firefight_4", "firefight_5", "firefight_6", "firefight_7"],
-    "revive": ["revive_1", "revive_2", "revive_3", "revive_4", "revive_5", "revive_6"],
-    "clutch_heal": ["clutch_heal_1", "clutch_heal_2", "clutch_heal_3"],
+    "firefight": ["firefight_1", "firefight_2", "firefight_3", "firefight_4", "firefight_5", "firefight_6", "firefight_7", "firefight_8", "firefight_9"],
+    "revive": ["revive_1", "revive_2", "revive_3", "revive_4", "revive_5", "revive_6", "revive_7"],
+    "clutch_heal": ["clutch_heal_1", "clutch_heal_2", "clutch_heal_3", "clutch_heal_4"],
     "high_tier_loot": ["high_tier_loot_1", "high_tier_loot_2"],
     "alpha_last_man": ["alpha_last_man", "alpha_last_man_2"],
     "bravo_last_man": ["bravo_last_man", "bravo_last_man_2"],
     "duel_1v1": ["duel_1v1", "duel_1v1_2"],
-    "alpha_advantage": ["alpha_advantage"],
-    "bravo_advantage": ["bravo_advantage"],
+    "alpha_advantage": ["alpha_advantage", "alpha_advantage_2"],
+    "bravo_advantage": ["bravo_advantage", "bravo_advantage_2"],
     "early_loot": ["early_loot_1", "early_loot_2", "early_loot_3", "early_loot_4"],
     "proximity": ["proximity_1", "proximity_2", "proximity_3", "proximity_4", "proximity_5", "proximity_6"],
     "standoff": ["standoff_1", "standoff_2", "standoff_3", "standoff_4", "standoff_5", "standoff_6", "standoff_7", "standoff_8"],
@@ -556,7 +606,7 @@ CASTER_EVENT_MAP = {
     "intermission_lead": ["intermission_lead"],
     "alpha_match_win": ["alpha_match_win"],
     "bravo_match_win": ["bravo_match_win"],
-    "order_alpha_help_ally": ["order_alpha_help_ally"],
+    "order_alpha_help_ally": ["order_alpha_help_ally", "order_alpha_help_ally_2"],
     "order_bravo_help_ally": ["order_bravo_help_ally"],
     "order_alpha_evade": ["order_alpha_evade"],
     "order_bravo_evade": ["order_bravo_evade"],
@@ -757,6 +807,8 @@ def can_trigger_caster(room, event_type: str, now: float = None) -> bool:
         return False
 
     st["last_any_ts"] = now
+    st["prev_any_ts"] = now - elapsed
+    st["prev_level"] = last_level
     st["last_level"] = level
     st["last_event_type"] = event_type
     st["last_event_ts"][event_type] = now
@@ -768,10 +820,10 @@ def can_trigger_caster(room, event_type: str, now: float = None) -> bool:
 
 def pick_caster_clip(room, event_type: str, sounds_dir: str):
     """
-    เลือกไฟล์เสียงพากย์ .ogg ด้วยระบบ Shuffle Bag + Duo-Voice Alternation:
-    - ไม่เล่นคลิปเดิมซ้ำจนกว่าจะเล่นครบทุกคลิปในเหตุการณ์นั้น
-    - หากเป็น Level 2 ที่เกิดซ้อนใกล้ๆ กับเหตุการณ์ก่อนหน้า จะบังคับสลับอีกเสียงหนึ่ง (Puck <-> Aoede) เสมอ
-      เพื่อให้เสียงชาย (แพนซ้าย) กับเสียงหญิง (แพนขวา) พูดรับส่งกันได้ไม่ซ้อนเสียงคนเดียวกัน
+    เลือกไฟล์เสียงพากย์ .ogg ด้วยระบบ Shuffle Bag + Duo-Voice Alternation (ห้ามวนซ้ำเสียงเดิมถี่):
+    - เล่นจนหมดสำรับก่อนค่อยสับใหม่ เพื่อไม่ให้เสียงผู้หญิงหรือเสียงผู้ชายพูดซ้ำประโยคเดิมบ่อย
+    - หากเป็น Level 2 ที่เกิดซ้อนใกล้ๆ กับ Level 2 ก่อนหน้า (< 6 วิ) จะเลือกเสียงตรงข้าม (Puck <-> Aoede)
+      โดยหลีกเลี่ยงคลิปเดิมที่เพิ่งใช้ล่าสุดในเหตุการณ์นั้นด้วย
     """
     cands = CASTER_EVENT_MAP.get(event_type)
     if not cands:
@@ -788,41 +840,47 @@ def pick_caster_clip(room, event_type: str, sounds_dir: str):
     st = _get_state(room)
     bags = st.setdefault("bags", {})
     bag = [cid for cid in (bags.get(event_type) or []) if cid in avail_map]
+    prev_cid = st["last_clip"].get(event_type)
 
     if not bag:
         bag = list(avail_map.keys())
         random.shuffle(bag)
-        prev_cid = st["last_clip"].get(event_type)
         # ป้องกันจบรอบสำรับเก่าแล้วเปิดสำรับใหม่ด้วยคลิปเดิมทันที
         if len(bag) > 1 and prev_cid and bag[0] == prev_cid:
             bag.append(bag.pop(0))
 
     last_voice = st.get("last_voice", "")
     level = int(CASTER_EVENT_LEVEL.get(event_type, 1))
+    now = time.time()
+    prev_any_gap = now - float(st.get("prev_any_ts", 0.0) or 0.0)
+    is_close_l2_overlap = (level == 2 and int(st.get("prev_level", 0) or 0) == 2 and prev_any_gap < 6.0)
     picked_idx = None
 
-    # พยายามสลับเสียงนักพากย์คู่ดูโอ (Puck <-> Aoede) จากในสำรับก่อน
+    # พยายามสลับเสียงนักพากย์คู่ดูโอ (Puck <-> Aoede) จากในสำรับที่ยังไม่ถูกเล่น (ห้ามซ้ำคลิปเดิม!)
     if last_voice and len(bag) >= 1:
         for idx, cid in enumerate(bag):
             v = (CASTER_SCRIPTS.get(cid) or {}).get("voice", "")
-            if v and v != last_voice:
+            if v and v != last_voice and (cid != prev_cid or len(bag) == 1):
                 picked_idx = idx
                 break
 
     if picked_idx is not None:
         cid = bag.pop(picked_idx)
-    else:
-        # ถ้าเป็น Level 2 และในสำรับที่เหลือมีแต่เสียงเดิม ให้ดึงคลิปเสียงตรงข้ามจาก avail มาใช้สลับทันที
+    elif is_close_l2_overlap and last_voice:
+        # เฉพาะกรณี Level 2 เกิดซ้อนกันใน < 6 วิเท่านั้นที่ดึงเสียงตรงข้ามจากนอกสำรับ เพื่อไม่ให้พูดซ้ำตอนปกติ
         opp_cands = [
             c for c in avail_map.keys()
-            if last_voice and (CASTER_SCRIPTS.get(c) or {}).get("voice", "") not in ("", last_voice)
+            if (CASTER_SCRIPTS.get(c) or {}).get("voice", "") not in ("", last_voice)
         ]
-        if level == 2 and opp_cands:
-            cid = random.choice(opp_cands)
+        opp_fresh = [c for c in opp_cands if c != prev_cid] or opp_cands
+        if opp_fresh:
+            cid = random.choice(opp_fresh)
             if cid in bag:
                 bag.remove(cid)
         else:
             cid = bag.pop(0)
+    else:
+        cid = bag.pop(0)
 
     bags[event_type] = bag
     rel = avail_map[cid]

@@ -3536,13 +3536,30 @@ const casterVoiceSystem = {
         let isCoCastL2 = false;
 
         // ระบบจัดลำดับความสำคัญ 4 ระดับ + พากย์คู่สเตอริโอรับส่งใน Level 2:
-        // - ระดับสูงกว่า (L2 ตัด L1, L3 ตัด L1-2, L4 ตัด L1-3) -> หยุดทุกช่องที่ระดับต่ำกว่าทันที!
-        // - Level 2 ชน Level 2 คนละนักพากย์ (ชายซ้าย <-> หญิงขวา) -> ให้พูดรับส่งทับกันได้แบบสเตอริโอ (ไม่ตัดช็อตสำคัญทิ้ง!)
-        // - Level 4 ชน Level 4 -> เข้าคิว 1 ช่องไม่ให้พลาดประกาศแชมป์/จบรอบ
+        // - Level 4 (จบรอบ/แชมป์) -> ตัด Level 1, 2, 3 ทันที (ถ้าชน Level 4 ให้เข้าคิวต่อ)
+        // - Level 3 (คำสั่งด่วนหัวหน้าทีม) -> ตัด Level 1 ทันที, แต่ถ้า Level 2 กำลังพูดอยู่ "ไม่ตัด" ให้รอ Level 2 จบแล้วพูดต่อ!
+        // - Level 2 (ปะทะ/ชุบ/ล้ม) -> ตัด Level 1 ทันที, ถ้าชน Level 2 คนละนักพากย์ (ชายซ้าย <-> หญิงขวา) ให้พูดรับส่งพร้อมกันได้!
         if (curMaxLevel > 0) {
-            if (newLevel > curMaxLevel) {
-                if (targetCurLevel > 0 && targetCurLevel < newLevel) this.stopChannel(targetKey);
-                if (otherCurLevel > 0 && otherCurLevel < newLevel) this.stopChannel(otherKey);
+            if (newLevel === 4 && curMaxLevel < 4) {
+                if (targetCurLevel > 0) this.stopChannel(targetKey);
+                if (otherCurLevel > 0) this.stopChannel(otherKey);
+                this.queuedClip = null;
+                preempted = true;
+            } else if (newLevel === 3 && curMaxLevel === 1) {
+                if (targetCurLevel > 0) this.stopChannel(targetKey);
+                if (otherCurLevel > 0) this.stopChannel(otherKey);
+                this.queuedClip = null;
+                preempted = true;
+            } else if (newLevel === 3 && curMaxLevel === 2) {
+                // รอให้ Level 2 พูดจบก่อนแล้วค่อยพูด Level 3 ต่อ (ไม่ทับคิว Level 4 หากมีรออยู่)
+                const queuedLv = this.queuedClip ? this.resolveLevel(this.queuedClip) : 0;
+                if (queuedLv < 4) {
+                    this.queuedClip = Object.assign({}, d, { delay_ms: 140 });
+                }
+                return;
+            } else if (newLevel === 2 && curMaxLevel === 1) {
+                if (targetCurLevel > 0) this.stopChannel(targetKey);
+                if (otherCurLevel > 0) this.stopChannel(otherKey);
                 this.queuedClip = null;
                 preempted = true;
             } else if (newLevel === 2 && curMaxLevel === 2 && targetCurLevel === 0 && otherCurLevel === 2) {
