@@ -1581,6 +1581,18 @@ function activateSightedBluetoothKeyboard() {
 }
 window.activateSightedBluetoothKeyboard = activateSightedBluetoothKeyboard;
 
+function toggleSightedExtraTools() {
+    const box = document.getElementById("sighted-extra-tools");
+    const btn = document.getElementById("sighted-more-tools-btn");
+    if (!box) return;
+    const isOpen = box.classList.toggle("open");
+    if (btn) {
+        btn.classList.toggle("active", isOpen);
+        btn.textContent = isOpen ? "✖ ปิดแถบ" : "⚙️ เพิ่มเติม";
+    }
+}
+window.toggleSightedExtraTools = toggleSightedExtraTools;
+
 function focusGameStage(force = false) {
     if (!force && currentUIMode !== "desktop" && currentUIMode !== "blind_mobile" && !(currentUIMode === "sighted_mobile" && sightedBtKbdEnabled)) return;
     if (isFirstTimeSetupOpen() || isVictoryModalOpen() || isChatFormOpen() || currentMode === "chat") {
@@ -1948,10 +1960,10 @@ async function initGameWorld(overrideRoomId) {
             }
             if (window.Tactical3DRenderer) {
                 window.Tactical3DRenderer.init();
-                if (overrideRoomId && typeof window.Tactical3DRenderer.resetMapState === "function") {
+                if (typeof window.Tactical3DRenderer.resetMapState === "function") {
                     window.Tactical3DRenderer.resetMapState(playerState.x, playerState.y, playerState.angle);
                 }
-                window.Tactical3DRenderer.buildMapFromGrid(mapGridCache, Boolean(overrideRoomId));
+                window.Tactical3DRenderer.buildMapFromGrid(mapGridCache, true);
             }
             updateHUD();
             drawRadarCanvas();

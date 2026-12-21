@@ -494,13 +494,16 @@
                         <div id="sighted-match-pill" class="sighted-match-pill" style="display:none;">รอบ 1/5 • ทหาร 0 - 0 ผู้ก่อการร้าย</div>
                     </div>
                     <div class="sighted-top-tools">
-                        <button type="button" class="sighted-mini-tool-btn" onclick="if(window.Tactical3DRenderer) window.Tactical3DRenderer.toggleCameraMode();"> FPS/TPS</button>
-                        <button type="button" id="sighted-theme-btn" class="sighted-mini-tool-btn" onclick="if(window.Tactical3DRenderer) window.Tactical3DRenderer.cycleAtmosphere();" title="สลับบรรยากาศฉาก 3 มิติ">🌙 กลางคืน</button>
-                        <button type="button" class="sighted-mini-tool-btn" onclick="toggleSightedFullscreen()"> เต็มจอ</button>
-                        <button type="button" class="sighted-mini-tool-btn" onclick="openBotAndTeamMenu()"> ทีม 4v4</button>
+                        <button type="button" class="sighted-mini-tool-btn" onclick="if(window.Tactical3DRenderer) window.Tactical3DRenderer.toggleCameraMode();">🎥 FPS/TPS</button>
                         <button type="button" id="sighted-mic-btn" class="sighted-mini-tool-btn mic-talk-btn" title="แตะเปิดไมค์ค้าง หรือกดค้างพูด (G)"><span class="mic-label">🎙️ ไมค์</span></button>
-                        <button type="button" id="sighted-voice-ch-btn" class="sighted-mini-tool-btn" onclick="if(window.cycleVoiceChannel) window.cycleVoiceChannel();" title="สลับช่องพูดไมค์ (Shift+G)"><span id="sighted-voice-ch-label">📢 ทีม</span></button>
-                        <button type="button" id="sighted-kbd-btn" class="sighted-mini-tool-btn" onclick="if(window.activateSightedBluetoothKeyboard) window.activateSightedBluetoothKeyboard();" title="เปิดโหมดรับแป้นพิมพ์บลูทูธบนมือถือ (ลูกศรเดิน / Space ยิง / Enter เมนู)">⌨️ คีย์บอร์ด</button>
+                        <button type="button" id="sighted-more-tools-btn" class="sighted-mini-tool-btn" onclick="if(window.toggleSightedExtraTools) window.toggleSightedExtraTools();" title="เปิด/ปิดเมนูตั้งค่าเสริม">⚙️ เพิ่มเติม</button>
+                        <div id="sighted-extra-tools" class="sighted-extra-tools">
+                            <button type="button" id="sighted-theme-btn" class="sighted-mini-tool-btn" onclick="if(window.Tactical3DRenderer) window.Tactical3DRenderer.cycleAtmosphere();" title="สลับบรรยากาศฉาก 3 มิติ">🌙 กลางคืน</button>
+                            <button type="button" class="sighted-mini-tool-btn" onclick="toggleSightedFullscreen()">⛶ เต็มจอ</button>
+                            <button type="button" class="sighted-mini-tool-btn" onclick="openBotAndTeamMenu()">👥 ทีม 4v4</button>
+                            <button type="button" id="sighted-voice-ch-btn" class="sighted-mini-tool-btn" onclick="if(window.cycleVoiceChannel) window.cycleVoiceChannel();" title="สลับช่องพูดไมค์ (Shift+G)"><span id="sighted-voice-ch-label">📢 ทีม</span></button>
+                            <button type="button" id="sighted-kbd-btn" class="sighted-mini-tool-btn" onclick="if(window.activateSightedBluetoothKeyboard) window.activateSightedBluetoothKeyboard();" title="เปิดโหมดรับแป้นพิมพ์บลูทูธบนมือถือ (ลูกศรเดิน / Space ยิง / Enter เมนู)">⌨️ คีย์บอร์ด</button>
+                        </div>
                         <span id="gamepad-status-badge" class="sighted-mini-tool-btn" style="display:none; background:rgba(16,185,129,0.28); border-color:#34d399; color:#a7f3d0; cursor:default;" title="เชื่อมต่อจอยเกมแล้ว พร้อมบังคับทันที">🎮 จอยพร้อม</span>
                     </div>
                     <!-- ช่องรับแป้นพิมพ์บลูทูธแบบซ่อนสายตาสำหรับโหมดคนตาดีบนมือถือ (แก้ปัญหา Android IME keyCode=229) -->

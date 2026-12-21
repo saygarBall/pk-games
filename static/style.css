@@ -2153,11 +2153,31 @@ body.mode-sighted-mobile #sighted-mobile-controls {
 
 body.mode-desktop #sighted-mobile-controls,
 body.mode-blind-mobile #sighted-mobile-controls,
-body.mode-desktop #sighted-kbd-btn {
+body.mode-desktop #sighted-kbd-btn,
+body.mode-desktop #sighted-more-tools-btn {
     display: none !important;
 }
 
-#sighted-kbd-btn.active {
+/* บนคอมพิวเตอร์ให้ปุ่มทั้งหมดใน #sighted-extra-tools แสดงเรียงปกติเหมือนเดิม */
+body.mode-desktop #sighted-extra-tools {
+    display: contents;
+}
+
+/* บนมือถือโหมดคนตาดี ให้ซ่อนปุ่มเสริมไว้ในลิ้นชัก (กด ⚙️ เพิ่มเติม เพื่อเปิด) เพื่อไม่ให้รกหรือทับเรดาร์! */
+body.mode-sighted-mobile #sighted-extra-tools {
+    display: none;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    margin-top: 2px;
+}
+
+body.mode-sighted-mobile #sighted-extra-tools.open {
+    display: grid;
+}
+
+#sighted-kbd-btn.active,
+#sighted-more-tools-btn.active {
     background: rgba(16, 185, 129, 0.35) !important;
     border-color: #34d399 !important;
     color: #a7f3d0 !important;
@@ -2227,12 +2247,26 @@ body.mode-sighted-mobile #sighted-touch-look-zone {
     pointer-events: auto;
 }
 
+@media (max-width: 580px) {
+    #sighted-overlay-top-left {
+        max-width: calc(100% - 172px) !important;
+    }
+    body.mode-sighted-mobile .sighted-top-tools {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 3px !important;
+    }
+    body.mode-sighted-mobile .sighted-mini-tool-btn {
+        font-size: 9.5px !important;
+        padding: 4px 4px !important;
+    }
+}
+
 @media (max-width: 520px) {
     #sighted-overlay-top-left {
-        max-width: calc(100% - 118px) !important;
+        max-width: calc(100% - 166px) !important;
     }
     .sighted-top-tools {
-        grid-template-columns: repeat(2, 1fr) !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     }
 }
 
@@ -2992,31 +3026,33 @@ body.mode-sighted-mobile .sighted-radar-btn {
 /* Portrait / Narrow Mobile Adaptation (<= 580px width) */
 @media (max-width: 580px) {
     body.mode-sighted-mobile #sighted-mobile-controls {
-        height: clamp(134px, 16.5dvh, 158px);
-        padding: 4px 5px calc(4px + env(safe-area-inset-bottom, 0px)) 5px;
+        height: clamp(162px, 21.5dvh, 192px);
+        padding: 4px 5px calc(6px + env(safe-area-inset-bottom, 0px)) 5px;
         gap: 5px;
     }
 
     body.mode-sighted-mobile #sighted-left-dock {
-        width: clamp(136px, 37vw, 166px);
+        width: clamp(134px, 36vw, 162px);
     }
 
     body.mode-sighted-mobile .sm-joystick-base {
-        width: clamp(80px, 21vw, 96px);
-        height: clamp(80px, 21vw, 96px);
+        width: clamp(78px, 20.5vw, 94px);
+        height: clamp(78px, 20.5vw, 94px);
     }
 
     body.mode-sighted-mobile #sighted-right-dock {
         flex: 1 1 60%;
         gap: 3px;
+        min-height: 0;
     }
 
     body.mode-sighted-mobile .sm-right-top-bar {
-        height: 26px;
+        height: 25px;
+        flex: 0 0 auto;
     }
 
     body.mode-sighted-mobile #sm-btn-enter {
-        height: 26px !important;
+        height: 25px !important;
         font-size: 10.5px !important;
         padding: 2px 10px !important;
     }
@@ -3024,8 +3060,8 @@ body.mode-sighted-mobile .sighted-radar-btn {
     body.mode-sighted-mobile .sm-action-row {
         grid-template-columns: 1.2fr 1fr 1fr;
         grid-template-rows: 1fr 1fr;
-        flex: 0 0 38%;
-        min-height: 34px;
+        flex: 0 0 42%;
+        min-height: 44px;
         gap: 3px;
     }
 
@@ -3035,15 +3071,22 @@ body.mode-sighted-mobile .sighted-radar-btn {
         font-size: 14px !important;
     }
 
+    body.mode-sighted-mobile .sm-weapon-bar {
+        flex: 1 1 auto;
+        min-height: 54px;
+    }
+
     body.mode-sighted-mobile .sm-weapon-grid {
         grid-template-columns: repeat(3, 1fr);
         grid-template-rows: repeat(2, 1fr);
         gap: 3px;
+        height: 100%;
     }
 
     body.mode-sighted-mobile .sm-weapon-slot {
-        padding: 1px 4px 3px 4px !important;
-        gap: 0;
+        padding: 2px 4px !important;
+        gap: 1px;
+        min-height: 24px;
     }
 
     body.mode-sighted-mobile .sm-btn {
@@ -3067,7 +3110,7 @@ body.mode-sighted-mobile .sighted-radar-btn {
 
     body.mode-sighted-mobile #game-log {
         top: auto !important;
-        bottom: calc(clamp(134px, 16.5dvh, 158px) + 6px) !important;
+        bottom: calc(clamp(162px, 21.5dvh, 192px) + 6px) !important;
         max-width: 92vw !important;
         font-size: 11px !important;
     }

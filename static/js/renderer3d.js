@@ -679,11 +679,11 @@
                     label: "🌅 ยามเย็น"
                 },
                 fog: {
-                    bg: 0x24313f, fogColor: 0x2c3c4c, fogDensity: 0.0072,
+                    bg: 0x24313f, fogColor: 0x2c3c4c, fogDensity: 0.0036,
                     skyTop: "#243447", skyMid: "#475c70", skyHoriz: "#7c91a6",
-                    hemiSky: 0xb8cadc, hemiGround: 0x27352a, hemiInt: 1.05,
-                    dirColor: 0xeaf2fb, dirInt: 1.05, dirPos: [45, 110, -40],
-                    nvColor: 0x7dd3fc, nvInt: 0.20,
+                    hemiSky: 0xc2d4e6, hemiGround: 0x2b3d2f, hemiInt: 1.12,
+                    dirColor: 0xf1f5f9, dirInt: 1.18, dirPos: [45, 110, -40],
+                    nvColor: 0x7dd3fc, nvInt: 0.25,
                     starsVis: false, moonVis: false, moonColor: 0xe2e8f0, moonPos: [60, 120, -60],
                     label: "🌫️ หมอกรบ"
                 }
@@ -1324,24 +1324,47 @@
 
             const group = new THREE.Group();
             const gunTex = PBRTextureFactory.get("gunmetal");
-            const darkMetal = new THREE.MeshStandardMaterial({
-                map: gunTex.map,
-                bumpMap: gunTex.bumpMap,
-                bumpScale: 0.025,
-                color: 0x263240,
-                roughness: 0.28,
-                metalness: 0.86
-            });
-            const steelMat = new THREE.MeshStandardMaterial({
-                map: gunTex.map,
-                color: 0xcbd5e1,
-                roughness: 0.18,
-                metalness: 0.94
-            });
-            const polymerMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.78, metalness: 0.15 });
-            const gloveMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.75 });
-            const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x143322, roughness: 0.85 });
-            const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a883, roughness: 0.65 });
+            // หมายเหตุ: ไม่ใช้ metalness สูงเกินไปเมื่อไม่มี scene.environment (มิฉะนั้นบนมือถือ/WebView อาวุธจะดำสนิท!)
+            const darkMetal = this.isFastMobile
+                ? new THREE.MeshPhongMaterial({
+                    map: gunTex.map,
+                    color: 0x4b5c6e,
+                    specular: 0x94a3b8,
+                    shininess: 55
+                })
+                : new THREE.MeshStandardMaterial({
+                    map: gunTex.map,
+                    bumpMap: gunTex.bumpMap,
+                    bumpScale: 0.025,
+                    color: 0x3b4a5c,
+                    roughness: 0.36,
+                    metalness: 0.45
+                });
+            const steelMat = this.isFastMobile
+                ? new THREE.MeshPhongMaterial({
+                    map: gunTex.map,
+                    color: 0xdbeafe,
+                    specular: 0xffffff,
+                    shininess: 90
+                })
+                : new THREE.MeshStandardMaterial({
+                    map: gunTex.map,
+                    color: 0xdce6f2,
+                    roughness: 0.24,
+                    metalness: 0.52
+                });
+            const polymerMat = this.isFastMobile
+                ? new THREE.MeshLambertMaterial({ color: 0x263242 })
+                : new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.15 });
+            const gloveMat = this.isFastMobile
+                ? new THREE.MeshLambertMaterial({ color: 0x334155 })
+                : new THREE.MeshStandardMaterial({ color: 0x283548, roughness: 0.72 });
+            const sleeveMat = this.isFastMobile
+                ? new THREE.MeshLambertMaterial({ color: 0x1f4d34 })
+                : new THREE.MeshStandardMaterial({ color: 0x1a422c, roughness: 0.82 });
+            const skinMat = this.isFastMobile
+                ? new THREE.MeshLambertMaterial({ color: 0xe2b38c })
+                : new THREE.MeshStandardMaterial({ color: 0xd9a883, roughness: 0.65 });
             const sightGlow = new THREE.MeshBasicMaterial({ color: 0x22c55e });
             const laserMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.55 });
 
@@ -1853,21 +1876,15 @@
 
             const lvl = it.lvl || 1;
             const rarityColor = lvl >= 5 ? 0xf59e0b : (lvl >= 3 ? 0xa855f7 : (lvl >= 2 ? 0x38bdf8 : 0x22c55e));
-            const steelMat = new THREE.MeshStandardMaterial({
-                color: 0x334155,
-                metalness: 0.92,
-                roughness: 0.22
-            });
-            const receiverMat = new THREE.MeshStandardMaterial({
-                color: 0x1e293b,
-                metalness: 0.88,
-                roughness: 0.28
-            });
-            const polyMat = new THREE.MeshStandardMaterial({
-                color: 0x0f172a,
-                metalness: 0.35,
-                roughness: 0.65
-            });
+            const steelMat = this.isFastMobile
+                ? new THREE.MeshPhongMaterial({ color: 0x94a3b8, specular: 0xe2e8f0, shininess: 60 })
+                : new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.45, roughness: 0.30 });
+            const receiverMat = this.isFastMobile
+                ? new THREE.MeshPhongMaterial({ color: 0x475569, specular: 0x94a3b8, shininess: 45 })
+                : new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.42, roughness: 0.36 });
+            const polyMat = this.isFastMobile
+                ? new THREE.MeshLambertMaterial({ color: 0x1e293b })
+                : new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.25, roughness: 0.65 });
             const glowAccentMat = new THREE.MeshStandardMaterial({
                 color: rarityColor,
                 emissive: rarityColor,

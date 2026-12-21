@@ -1057,6 +1057,14 @@ def get_or_create_player(username, preferred_team=None, room_id=None):
                 p["is_spectator"] = False
                 p["team"] = "command"
                 p["team_name"] = "ห้องบัญชาการทหาร"
+                # ป้องกันพิกัดหลุดออกนอกแผนที่ command_center.txt (1..25) เมื่อกลับมาจากสมรภูมิใหญ่ (เช่น 48, 84)
+                cur_t = get_tile(room_map, p.get("x", -1), p.get("y", -1), 0)
+                if (
+                    cur_t is None
+                    or cur_t.get("where") == "wall"
+                    or not (1 <= int(p.get("x", 0) or 0) <= 25 and 1 <= int(p.get("y", 0) or 0) <= 25)
+                ):
+                    p["x"], p["y"], p["angle"] = 13, 12, 0
             elif p.get("is_spectator"):
                 p["x"] = 50
                 p["y"] = 50
@@ -3450,7 +3458,8 @@ def on_player_move(data):
     ny = p["y"] + dy
     target_map = getattr(room, "map_name", "command_center.txt" if room.id in ("command_hq", "default") else "mission_base.txt")
     p["map"] = target_map
-    if nx < 0 or ny < 0 or nx >= MAP_WIDTH or ny >= MAP_HEIGHT:
+    next_tile_check = get_tile(target_map, nx, ny, p.get("z", 0))
+    if nx < 0 or ny < 0 or nx >= MAP_WIDTH or ny >= MAP_HEIGHT or next_tile_check is None:
         emit("move_result", {
             "moved": False,
             "blocked": True,
