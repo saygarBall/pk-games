@@ -3391,6 +3391,135 @@ socket.on("hq_radio_voice", (d) => {
     enqueueHQRadioVoice(d);
 });
 
+// ==========================================
+//  ESPORTS LIVE SHOUTCASTER VOICE PLAYER (โหมดผู้ชมเท่านั้น — กด M เปิด/ปิด)
+// ==========================================
+const casterVoiceSystem = {
+    enabled: true,
+    activeSource: null,
+    activePriority: null,
+    pendingTimer: null,
+    isPlaying: false,
+
+    updateUI() {
+        const btn = document.getElementById("spec-caster-toggle-btn");
+        if (btn) {
+            btn.textContent = this.enabled ? "🎙️ พากย์: เปิด" : "🔇 พากย์: ปิด";
+            btn.setAttribute("title", this.enabled ? "ปิดเสียงพากย์สด (M)" : "เปิดเสียงพากย์สด (M)");
+        }
+    },
+
+    stop() {
+        if (this.pendingTimer) {
+            clearTimeout(this.pendingTimer);
+            this.pendingTimer = null;
+        }
+        if (this.activeSource) {
+            try { this.activeSource.onended = null; } catch (e) {}
+            try { this.activeSource.stop(); } catch (e) {}
+            try { this.activeSource.disconnect(); } catch (e) {}
+            this.activeSource = null;
+        }
+        this.isPlaying = false;
+        this.activePriority = null;
+    },
+
+    toggleMute() {
+        this.enabled = !this.enabled;
+        if (!this.enabled) {
+            this.stop();
+        }
+        this.updateUI();
+        playSFXPanned("beep.ogg", 0, 0.75);
+        announceToPlayer(this.enabled ? "เปิดเสียงพากย์สด Esports แล้ว" : "ปิดเสียงพากย์สด Esports แล้ว", false);
+        return this.enabled;
+    },
+
+    async handleIncoming(d) {
+        if (!d || !d.sfx) return;
+        if (d.room_id && d.room_id !== currentRoomId) return;
+        if (!playerState || !playerState.is_spectator) return;
+        if (!this.enabled) return;
+
+        const prio = d.priority || "medium";
+        const rank = { low: 1, medium: 2, high: 3 };
+        if (this.isPlaying) {
+            const curRank = rank[this.activePriority || "low"] || 1;
+            const newRank = rank[prio] || 2;
+            // ห้ามพากย์ทับกัน: ยอมให้เฉพาะ high ตัดจังหวะ low เท่านั้น ที่เหลือข้ามเพื่อไม่ให้รก
+            if (!(newRank === 3 && curRank === 1)) {
+                return;
+            }
+            this.stop();
+        }
+
+        const delayMs = Math.max(0, Number(d.delay_ms) || 0);
+        const playNow = async () => {
+            this.pendingTimer = null;
+            if (!this.enabled || !playerState || !playerState.is_spectator) return;
+            ensureAudioContext();
+            if (!audioCtx) return;
+            if (audioCtx.state === "suspended") {
+                try { await audioCtx.resume(); } catch (e) {}
+            }
+            let buf = null;
+            try {
+                if (typeof audioLoader !== "undefined" && audioLoader && typeof audioLoader.load === "function") {
+                    buf = await audioLoader.load(d.sfx);
+                }
+            } catch (e) {}
+            if (!buf) {
+                try {
+                    const resp = await fetch(getAppUrl(`/api/audio/${encodeURI(d.sfx)}`));
+                    if (resp.ok) {
+                        const ab = await resp.arrayBuffer();
+                        buf = await audioCtx.decodeAudioData(ab);
+                    }
+                } catch (e) {}
+            }
+            if (!buf || !this.enabled || !playerState || !playerState.is_spectator) return;
+
+            this.stop();
+            const src = audioCtx.createBufferSource();
+            src.buffer = buf;
+            const gain = audioCtx.createGain();
+            const vol = Math.max(0.15, Math.min(1.0, Number(d.volume) || 0.65));
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            src.connect(gain);
+            gain.connect(audioCtx.destination);
+            this.activeSource = src;
+            this.activePriority = prio;
+            this.isPlaying = true;
+            src.onended = () => {
+                if (this.activeSource === src) {
+                    this.activeSource = null;
+                    this.isPlaying = false;
+                    this.activePriority = null;
+                }
+            };
+            try {
+                src.start(0);
+            } catch (e) {
+                this.isPlaying = false;
+                this.activeSource = null;
+                this.activePriority = null;
+            }
+        };
+
+        if (delayMs > 0) {
+            if (this.pendingTimer) clearTimeout(this.pendingTimer);
+            this.pendingTimer = setTimeout(playNow, delayMs);
+        } else {
+            playNow();
+        }
+    }
+};
+window.toggleSpectatorCasterMute = () => casterVoiceSystem.toggleMute();
+
+socket.on("caster_voice", (d) => {
+    casterVoiceSystem.handleIncoming(d);
+});
+
 let currentTeamLeaders = { alpha: null, bravo: null };
 let currentTeamOrders = {
     alpha: { order: "normal", label: "สถานการณ์ปกติ", issuer: "", target: "" },
@@ -5039,6 +5168,11 @@ window.addEventListener("keydown", (e) => {
             announceSpectatorLocationAndScore();
             return;
         }
+        if (code === "KeyM" || key === "m" || key === "M" || key === "ท") {
+            e.preventDefault();
+            casterVoiceSystem.toggleMute();
+            return;
+        }
         if (code === "KeyT" || code === "KeyH" || key === "t" || key === "T" || key === "h" || key === "H") {
             e.preventDefault();
             announceSpectatorStatus();
@@ -6140,6 +6274,14 @@ function openSpectatorMenu() {
             subtitle: "ฟังผลคะแนนรอบ ปริมาณผู้รอดชีวิต และรายชื่อทหารทั้งสองฝ่าย",
             action: () => {
                 announceSpectatorLocationAndScore();
+            }
+        },
+        {
+            title: casterVoiceSystem.enabled ? "เสียงพากย์สด Esports: เปิดอยู่ (กด Enter เพื่อปิด / ปุ่ม M)" : "เสียงพากย์สด Esports: ปิดอยู่ (กด Enter เพื่อเปิด / ปุ่ม M)",
+            subtitle: "สลับเปิดหรือปิดเสียงนักพากย์สดในโหมดผู้ชม",
+            action: () => {
+                closeMenu(true);
+                casterVoiceSystem.toggleMute();
             }
         },
         {

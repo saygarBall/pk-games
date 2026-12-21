@@ -97,6 +97,12 @@ from core.hq_radio import (
     can_trigger_hq_radio,
     can_trigger_hq_radio_for_player,
 )
+from core.caster_voice import (
+    CASTER_DEFAULT_VOLUME,
+    pick_caster_clip,
+    reset_room_caster_state,
+    can_trigger_caster,
+)
 
 VALID_UI_MODES = ("desktop", "blind_mobile", "sighted_mobile")
 VALID_SLOT_KEYS = ("1", "2", "3", "4", "5", "6")
@@ -657,7 +663,7 @@ SID_TO_USER = {}
 SID_TO_ROOM = {}
 USER_TO_SID = {}
 ROOM_USER_TO_SID = {}  # (room_id, username) -> sid (แยกการส่ง event ต่อห้อง ป้องกันข้อความ/ดาเมจข้ามห้อง!)
-STATE_LOCK = threading.Lock()
+STATE_LOCK = threading.RLock()
 
 
 def bind_socket_to_room(sid, room_id, username):
@@ -1843,6 +1849,7 @@ def api_demo_bot_spectator():
         room.reset_round(increment_round=False)
         reset_room_ai_memory(room)
         reset_room_hq_radio_state(room)
+        reset_room_caster_state(room)
 
         # เพิ่มผู้เรียกเข้าเป็นผู้ชม (Spectator) ในห้องสาธิตทันที
         now_ts = time.time()
@@ -2020,8 +2027,10 @@ def api_start_match():
     room.reset_round(increment_round=False)
     reset_room_ai_memory(room)
     reset_room_hq_radio_state(room)
+    reset_room_caster_state(room)
     room.touch()
     ensure_bot_background_loop()
+    emit_caster_to_spectators(room, "round_start", delay_ms=1100)
 
     # แจ้งเตือนทุกคนในห้องผ่าน Socket.IO ให้เริ่มการรบพร้อมกันทันที
     room_channel = f"room_{room.id}"
@@ -2941,6 +2950,10 @@ def handle_victory_if_any(map_name=None, room_id=None):
             loser_team = "bravo" if winner_team == "alpha" else "alpha"
             emit_hq_radio_to_team(room, winner_team, "round_win", delay_ms=1800)
             emit_hq_radio_to_team(room, loser_team, "round_lose", delay_ms=1800)
+        if is_match_over and match_winner in ("alpha", "bravo"):
+            emit_caster_to_spectators(room, f"{match_winner}_match_win", delay_ms=1200)
+        elif winner_team in ("alpha", "bravo"):
+            emit_caster_to_spectators(room, f"{winner_team}_round_win", delay_ms=950)
         return winner_team, v_msg
 
 
@@ -2988,6 +3001,8 @@ def on_socket_connect():
             "sfx": "online.ogg",
             "msg": f"ผู้ชม {username} เข้าสู่โหมดรับชมการต่อสู้ (จุดศูนย์กลางแผนที่ 50, 50)"
         }, to=room_channel, include_self=False)
+        if getattr(room, "is_bot_demo", False) and room.status == "playing" and (time.time() - room.created_at) < 25.0:
+            emit_caster_to_spectators(room, "round_start", delay_ms=1000)
     elif is_reconnect:
         t_name = p.get("team_name") or (TEAM_INFO.get(p.get("team", "alpha"), {}).get("name", "หน่วยรบพิเศษ"))
         if was_takeover:
@@ -3621,6 +3636,7 @@ def on_revive_teammate(data=None):
                 "y": p["y"],
             }, to=r_sid)
 
+    emit_caster_to_spectators(room, "revive", delay_ms=400)
     broadcast_world_sync(room_id=room.id)
 
 
@@ -4724,8 +4740,9 @@ def on_fire_weapon(data):
             if victory_msg:
                 hit_msg = f"{hit_msg} | {victory_msg}"
             elif not w_team_hit:
-                check_hq_radio_after_down(room, hit_entity.get("team"))
+                check_hq_radio_after_down(room, hit_entity.get("team"), is_first_blood=is_first_blood)
         else:
+            emit_caster_to_spectators(room, "firefight", delay_ms=250)
             leveled_up, level_msg = award_player_exp(p, hit_exp)
             hit_msg = f"ยิงโดน {target_uname}{crit_txt} ระยะ {hit_dist} ก้าว ดาเมจ {dmg}! (เหลือ HP {hit_entity['hp']}/{hit_entity['max_hp']}, +{hit_exp} EXP)"
             if level_msg:
@@ -5617,6 +5634,18 @@ def on_team_quick_order(data=None):
     if order_type == "focus_target" and target_p and not target_p.get("is_bot"):
         emit_hq_radio_to_player(room, target_p, "being_tracked", delay_ms=350)
 
+    # 4. เสียงพากย์ Esports รายงานแผนการรบของทีมให้ผู้ชม (Spectators)
+    caster_order_map = {
+        "rescue": "help_ally",
+        "evade": "evade",
+        "focus_target": "focus_target",
+        "regroup": "regroup",
+        "hold": "regroup",
+    }
+    caster_ord_key = caster_order_map.get(order_type)
+    if caster_ord_key:
+        emit_caster_to_spectators(room, f"order_{my_team}_{caster_ord_key}", delay_ms=250)
+
     emit("team_order_result", {
         "success": True,
         "order_info": order_info,
@@ -5627,20 +5656,74 @@ def on_team_quick_order(data=None):
     broadcast_world_sync(room_id=room.id, force=True)
 
 
-def check_hq_radio_after_down(room, victim_team: str):
-    """ตรวจจำนวนผู้รอดชีวิตหลังมีคนล้ม เพื่อส่งวิทยุศูนย์บัญชาการ (เพื่อนล้ม / เหลือคนเดียว / ศัตรูเหลือคนเดียว)"""
+def emit_caster_to_spectators(room, event_type: str, delay_ms: int = 0):
+    """ส่งเสียงพากย์สด Esports เฉพาะผู้ชม (Spectators) ในห้องนั้นเท่านั้น (ไม่รบกวนผู้เล่นจริง)"""
+    if not room or not event_type:
+        return
+    spectator_names = [
+        uname for uname, pl in list(room.players.items())
+        if pl and pl.get("is_spectator") and pl.get("online", True)
+    ]
+    if not spectator_names:
+        return
+    spectator_sids = []
+    for uname in spectator_names:
+        sid = get_room_user_sid(room.id, uname)
+        if sid:
+            spectator_sids.append(sid)
+    if not spectator_sids:
+        return
+    if not can_trigger_caster(room, event_type):
+        return
+    clip = pick_caster_clip(room, event_type, SOUNDS_DIR)
+    if not clip:
+        return
+    payload = {
+        "room_id": room.id,
+        "event": event_type,
+        "clip_id": clip["clip_id"],
+        "sfx": clip["sfx"],
+        "text": clip["text"],
+        "priority": clip["priority"],
+        "volume": float(clip.get("volume", CASTER_DEFAULT_VOLUME)),
+        "delay_ms": max(0, int(delay_ms or 0)),
+    }
+    for sid in spectator_sids:
+        try:
+            socketio.emit("caster_voice", payload, to=sid)
+        except Exception:
+            pass
+
+
+def check_hq_radio_after_down(room, victim_team: str, is_first_blood: bool = False):
+    """ตรวจจำนวนผู้รอดชีวิตหลังมีคนล้ม เพื่อส่งวิทยุศูนย์บัญชาการ + เสียงพากย์ Esports ให้ผู้ชม"""
     if not room or victim_team not in ("alpha", "bravo") or room.status != "playing":
         return
     if (room.match_state or {}).get("round_over"):
         return
-    members = get_team_members(room.players, victim_team)
-    alive_cnt = sum(1 for m in members if m.get("alive", True) and m.get("hp", 0) > 0)
+    alpha_alive = sum(1 for m in get_team_members(room.players, "alpha") if m.get("alive", True) and m.get("hp", 0) > 0)
+    bravo_alive = sum(1 for m in get_team_members(room.players, "bravo") if m.get("alive", True) and m.get("hp", 0) > 0)
+    alive_cnt = alpha_alive if victim_team == "alpha" else bravo_alive
     other_team = "bravo" if victim_team == "alpha" else "alpha"
     if alive_cnt == 1:
         emit_hq_radio_to_team(room, victim_team, "last_man", delay_ms=650)
         emit_hq_radio_to_team(room, other_team, "enemy_last", delay_ms=650)
     elif alive_cnt >= 2:
         emit_hq_radio_to_team(room, victim_team, "ally_down", delay_ms=550)
+
+    # เสียงพากย์สด Esports สำหรับผู้ชมตามลำดับความสำคัญของจังหวะเกม
+    if alpha_alive == 1 and bravo_alive == 1:
+        emit_caster_to_spectators(room, "duel_1v1", delay_ms=600)
+    elif is_first_blood:
+        emit_caster_to_spectators(room, "first_blood", delay_ms=550)
+    elif alpha_alive == 1 and victim_team == "alpha":
+        emit_caster_to_spectators(room, "alpha_last_man", delay_ms=650)
+    elif bravo_alive == 1 and victim_team == "bravo":
+        emit_caster_to_spectators(room, "bravo_last_man", delay_ms=650)
+    elif alpha_alive - bravo_alive >= 2 and bravo_alive >= 1:
+        emit_caster_to_spectators(room, "alpha_advantage", delay_ms=700)
+    elif bravo_alive - alpha_alive >= 2 and alpha_alive >= 1:
+        emit_caster_to_spectators(room, "bravo_advantage", delay_ms=700)
 
 
 def check_disconnect_bot_takeovers(target_room=None):
@@ -5759,6 +5842,48 @@ def _bot_ai_tick_for_room_locked(room):
     if any(not b.get("ai_role") for b in bots):
         assign_bot_roles(room)
 
+    # ในห้องสาธิตบอท 4v4 (is_bot_demo): ให้บอทสลับแผนยุทธวิธีตามสถานการณ์จริงเป็นระยะ เพื่อให้ผู้ชมได้ลุ้นและฟังเสียงพากย์แผนรบ
+    if getattr(room, "is_bot_demo", False):
+        if not hasattr(room, "_demo_order_ts"):
+            room._demo_order_ts = {"alpha": now + 10.0, "bravo": now + 18.0}
+        for tid in ("alpha", "bravo"):
+            if now >= room._demo_order_ts.get(tid, 0.0):
+                members_t = get_team_members(room.players, tid)
+                opp_t = "bravo" if tid == "alpha" else "alpha"
+                opp_members = get_team_members(room.players, opp_t)
+                my_alive = [m for m in members_t if m.get("alive", True) and m.get("hp", 0) > 0]
+                my_downed = [m for m in members_t if not m.get("alive", True)]
+                opp_alive = [m for m in opp_members if m.get("alive", True) and m.get("hp", 0) > 0]
+                chosen_ord = None
+                chosen_target = ""
+                chosen_caster_key = None
+                if len(my_alive) == 1 and len(opp_alive) >= 2:
+                    chosen_ord = "evade"
+                    chosen_caster_key = "evade"
+                elif my_downed and len(my_alive) >= 2:
+                    chosen_ord = "rescue"
+                    chosen_caster_key = "help_ally"
+                elif len(my_alive) >= len(opp_alive) + 1 and len(opp_alive) >= 1:
+                    chosen_ord = "focus_target"
+                    chosen_target = opp_alive[0].get("username", "")
+                    chosen_caster_key = random.choice(["all_out", "focus_target"])
+                elif len(my_alive) >= 2 and random.random() < 0.35:
+                    if opp_alive and random.random() < 0.5:
+                        chosen_ord = "focus_target"
+                        chosen_target = random.choice(opp_alive).get("username", "")
+                        chosen_caster_key = "all_out"
+                    else:
+                        chosen_ord = "regroup"
+                        chosen_caster_key = "regroup"
+                room._demo_order_ts[tid] = now + random.uniform(32.0, 48.0)
+                if chosen_ord:
+                    ok_d, _ = set_team_order(
+                        room, tid, chosen_ord, f"หัวหน้าบอท-{tid}",
+                        target_username=chosen_target, bypass_cooldown=True
+                    )
+                    if ok_d and chosen_caster_key:
+                        emit_caster_to_spectators(room, f"order_{tid}_{chosen_caster_key}", delay_ms=250)
+
     any_action = False
     for bot in bots:
         bot["room_id"] = room.id
@@ -5837,6 +5962,7 @@ def _bot_ai_tick_for_room_locked(room):
                 "sfx": "revive.ogg",
                 "msg": f"{reviver_label} ชุบชีวิตเพื่อนร่วมทีม ({rev_names}) ที่พิกัด ({bot['x']}, {bot['y']}) สำเร็จ!",
             }, to=room_channel)
+            emit_caster_to_spectators(room, "revive", delay_ms=400)
             any_action = True
             continue
 
@@ -6096,8 +6222,9 @@ def _bot_ai_tick_for_room_locked(room):
 
                         w_team_bot, _ = handle_victory_if_any(bot["map"], room_id=room.id)
                         if not w_team_bot:
-                            check_hq_radio_after_down(room, ray_hit_enemy.get("team"))
+                            check_hq_radio_after_down(room, ray_hit_enemy.get("team"), is_first_blood=is_first_blood)
                     else:
+                        emit_caster_to_spectators(room, "firefight", delay_ms=250)
                         socketio.emit("spatial_event", {
                             "type": "player_damaged",
                             "room_id": room.id,
@@ -6408,6 +6535,7 @@ def check_round_transitions():
             reset_msg = room.reset_round(increment_round=True)
             reset_room_ai_memory(room)
             reset_room_hq_radio_state(room)
+            reset_room_caster_state(room)
             room_channel = f"room_{room.id}"
             r_num = ms.get("round_num", 1)
             max_r = ms.get("max_rounds", 5)
@@ -6458,6 +6586,8 @@ def check_round_transitions():
         broadcast_world_sync(room_id=room.id)
         emit_hq_radio_to_team(room, "alpha", "round_start", delay_ms=1100)
         emit_hq_radio_to_team(room, "bravo", "round_start", delay_ms=1100)
+        is_decider = (r_num >= max_r) or (a_w == 2 and b_w == 2)
+        emit_caster_to_spectators(room, "final_round" if is_decider else "round_start", delay_ms=950)
 
 
 @socketio.on("heartbeat")
