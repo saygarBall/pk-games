@@ -1889,11 +1889,17 @@ async function initGameWorld(overrideRoomId) {
             armoryCatalog = d.armory_catalog || [];
             if (d.match) {
                 matchSummary = Object.assign({}, matchSummary, d.match);
-            if (d.team_orders) {
-                currentTeamOrders = Object.assign({}, currentTeamOrders, d.team_orders);
-            }
+                if (d.team_orders) {
+                    currentTeamOrders = Object.assign({}, currentTeamOrders, d.team_orders);
+                }
+                if (d.team_leaders) {
+                    currentTeamLeaders = Object.assign({}, currentTeamLeaders, d.team_leaders);
+                }
                 syncRoundLockoutFromPayload(d.match, { ensureBanner: true, silentAudio: true });
             } else {
+                if (d.team_leaders) {
+                    currentTeamLeaders = Object.assign({}, currentTeamLeaders, d.team_leaders);
+                }
                 syncRoundLockoutFromPayload({ round_over: false, match_over: false, round_remaining_sec: 0, next_round_at: 0 });
             }
 
@@ -2084,7 +2090,7 @@ function preloadWeaponAudio() {
         (s.fire_sounds || []).forEach(fn => SoundStorage.cacheUrlInBackground(getAppUrl(`/api/audio/${encodeURIComponent(fn)}`), fn));
         (s.hit_sounds || []).forEach(fn => SoundStorage.cacheUrlInBackground(getAppUrl(`/api/audio/${encodeURIComponent(fn)}`), fn));
     });
-    ["concrete.ogg", "concretestep1.ogg", "concretestep2.ogg", "wall.ogg", "error_beep.ogg", "weedstep1.ogg", "weedstep2.ogg", "weedstep3.ogg", "metalstep1.ogg", "metalstep2.ogg", "sandstep1.ogg", "sandstep2.ogg", "weedscuff.ogg", "get.ogg", "getbullet.ogg", "beep.ogg", "c4_beep1.ogg", "death.ogg", "revive.ogg", "win_5.ogg", "radio.ogg", "chat_team.ogg", "chat.ogg", "rico1.ogg", "rico2.ogg", "rico3.ogg", "rico4.ogg", "rico5.ogg", "ricometal1.ogg", "level.ogg", "syringe.ogg", "getbag.ogg"].forEach(fn => {
+    ["concrete.ogg", "concretestep1.ogg", "concretestep2.ogg", "wall.ogg", "error_beep.ogg", "weedstep1.ogg", "weedstep2.ogg", "weedstep3.ogg", "metalstep1.ogg", "metalstep2.ogg", "sandstep1.ogg", "sandstep2.ogg", "weedscuff.ogg", "get.ogg", "getbullet.ogg", "beep.ogg", "c4_beep1.ogg", "m_death1.ogg", "m_death2.ogg", "m_death3.ogg", "death.ogg", "revive.ogg", "win_5.ogg", "radio.ogg", "chat_team.ogg", "chat.ogg", "rico1.ogg", "rico2.ogg", "rico3.ogg", "rico4.ogg", "rico5.ogg", "ricometal1.ogg", "level.ogg", "syringe.ogg", "getbag.ogg"].forEach(fn => {
         SoundStorage.cacheUrlInBackground(getAppUrl(`/api/audio/${encodeURIComponent(fn)}`), fn);
     });
 }
@@ -2436,6 +2442,15 @@ socket.on("armory_updated", (d) => {
     drawRadarCanvas();
 });
 
+let lastSelfDeathSfxTs = 0;
+function pickClientDeathSfx(preferred) {
+    if (preferred && typeof preferred === "string" && preferred.trim()) {
+        return preferred.trim();
+    }
+    const pool = ["m_death1.ogg", "m_death2.ogg", "m_death3.ogg"];
+    return pool[Math.floor(Math.random() * pool.length)];
+}
+
 socket.on("victim_downed", (d) => {
     if (!d) return;
     if (d.room_id && d.room_id !== currentRoomId) return;
@@ -2447,7 +2462,11 @@ socket.on("victim_downed", (d) => {
         vig.style.boxShadow = "inset 0 0 110px rgba(153, 27, 27, 0.92)";
         vig.style.background = "rgba(15, 23, 42, 0.55)";
     }
-    playSFXPanned("death.ogg", 0, 1.0);
+    const nowTs = Date.now();
+    if (nowTs - lastSelfDeathSfxTs > 900) {
+        lastSelfDeathSfxTs = nowTs;
+        playSFXPanned(pickClientDeathSfx(d.death_sfx), 0, 1.0);
+    }
     announceToPlayer(`คุณถูก ${d.attacker || 'ศัตรู'} ยิงล้มลงหมดสติที่พิกัด (${d.x || playerState.x}, ${d.y || playerState.y})! รอเพื่อนร่วมทีมเดินมาที่พิกัดนี้แล้วกด Enter เพื่อชุบชีวิต`);
     syncDownedBeeSwarms();
     updateHUD();
@@ -2607,6 +2626,9 @@ socket.on("world_sync", (d) => {
     }
     if (d.team_orders) {
         currentTeamOrders = Object.assign({}, currentTeamOrders, d.team_orders);
+    }
+    if (d.team_leaders) {
+        currentTeamLeaders = Object.assign({}, currentTeamLeaders, d.team_leaders);
     }
     window.playerState = playerState;
     if (justStartedMatch) {
@@ -3369,6 +3391,7 @@ socket.on("hq_radio_voice", (d) => {
     enqueueHQRadioVoice(d);
 });
 
+let currentTeamLeaders = { alpha: null, bravo: null };
 let currentTeamOrders = {
     alpha: { order: "normal", label: "สถานการณ์ปกติ", issuer: "", target: "" },
     bravo: { order: "normal", label: "สถานการณ์ปกติ", issuer: "", target: "" }
@@ -3584,7 +3607,11 @@ socket.on("spatial_event", (d) => {
                 vig.style.boxShadow = "inset 0 0 110px rgba(153, 27, 27, 0.92)";
                 vig.style.background = "rgba(15, 23, 42, 0.55)";
             }
-            playSFXPanned("death.ogg", 0, 1.0);
+            const nowTs = Date.now();
+            if (nowTs - lastSelfDeathSfxTs > 900) {
+                lastSelfDeathSfxTs = nowTs;
+                playSFXPanned(pickClientDeathSfx(d.death_sfx), 0, 1.0);
+            }
             announceToPlayer(downedMsg, false);
             updateHUD();
             drawRadarCanvas();
@@ -3593,7 +3620,7 @@ socket.on("spatial_event", (d) => {
         if (playerState.is_spectator) {
             recordSpectatorClash(d.x, d.y, d.attacker || d.victim, false);
             let sp = calculateSpatialPanVol(d.x, d.y, playerState.x, playerState.y, playerState.angle, 120.0);
-            playSFXPanned("death.ogg", sp.pan, Math.max(0.50, sp.vol));
+            playSFXPanned(pickClientDeathSfx(d.death_sfx), sp.pan, Math.max(0.50, sp.vol));
             const { alpha: spA, bravo: spB } = getSpectatorSortedTeams();
             const aAliveNow = spA.filter(p => p.alive !== false && (p.hp || 0) > 0).length;
             const bAliveNow = spB.filter(p => p.alive !== false && (p.hp || 0) > 0).length;
@@ -3604,16 +3631,24 @@ socket.on("spatial_event", (d) => {
             drawRadarCanvas();
             return;
         }
-        // 1. หากเพื่อนในทีมเราตาย ให้เล่นเสียง death.ogg พร้อมกับบอกพิกัดทันที!
+        // 1. หากเพื่อนในทีมเราตาย ให้เล่นเสียงร้อง m_death แบบ 3 มิติพร้อมบอกพิกัดทันที!
         if (d.victim_team === playerState.team) {
             let sp = calculateSpatialPanVol(d.x, d.y, playerState.x, playerState.y, playerState.angle, 120.0);
-            playSFXPanned("death.ogg", sp.pan, Math.max(0.55, sp.vol));
+            playSFXPanned(pickClientDeathSfx(d.death_sfx), sp.pan, Math.max(0.55, sp.vol));
             const relSteps = formatRelativeSteps(d.x, d.y);
             announceToPlayer(`เพื่อนร่วมทีม ${d.victim} ล้มลงที่พิกัด (${d.x}, ${d.y}) [${relSteps}]!`, false);
             updateHUD();
             drawRadarCanvas();
             return;
         }
+        // 2. หากฝ่ายตรงข้ามล้ม ให้ได้ยินเสียงร้อง m_death แบบ 3 มิติตามระยะและทิศทางด้วย!
+        let enemySp = calculateSpatialPanVol(d.x, d.y, playerState.x, playerState.y, playerState.angle, 85.0);
+        if (enemySp.vol > 0.05) {
+            playSFXPanned(pickClientDeathSfx(d.death_sfx), enemySp.pan, Math.max(0.35, enemySp.vol));
+        }
+        updateHUD();
+        drawRadarCanvas();
+        return;
     }
 
     if (d.type === "player_revived") {
@@ -6099,6 +6134,38 @@ window.openSpectatorMenu = openSpectatorMenu;
 
 function openWaitingMatchMenu() {
     const isCreator = isRoomCreator;
+
+    // ระหว่างปฏิบัติการเริ่มรบแล้ว (playing): กด Enter เปิดเมนูให้มีเฉพาะถอนกำลังออกจากสมรภูมิเท่านั้น
+    if (currentRoomStatus === "playing") {
+        const battleItems = [
+            {
+                title: " ถอนกำลังออกจากสมรภูมิ",
+                subtitle: "ออกจากสมรภูมินี้และกลับสู่ห้องบัญชาการทหาร (Command HQ)",
+                action: async () => {
+                    const conf = confirm("คุณต้องการถอนกำลังออกจากสมรภูมินี้และกลับห้องบัญชาการทหารหรือไม่?");
+                    if (!conf) return;
+                    closeMenu();
+                    announceToPlayer("ถอนกำลังออกจากสมรภูมิเรียบร้อย กำลังกลับสู่ห้องบัญชาการทหาร...");
+                    try {
+                        await fetch(getAppUrl("/api/leave_room"), {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ room_id: currentRoomId, username: getCurrentUsername() })
+                        });
+                    } catch (e) {}
+                    switchMapRoom("command_hq");
+                }
+            },
+            {
+                title: " ปิดเมนู (ESC)",
+                subtitle: "กลับเข้าสู่การรบต่อ",
+                action: () => { closeMenu(); }
+            }
+        ];
+        openAccessibleMenu(" เมนูระหว่างปฏิบัติการ", battleItems);
+        return;
+    }
+
     const items = [];
 
     if (isCreator) {
@@ -6702,30 +6769,62 @@ function openQuickTacticalOrderMenu() {
             title: "ตั้งรับคุมพื้นที่",
             subtitle: "สั่งบอทหยุดบุก เข้าที่กำบังใกล้จุดยืนแล้วดักซุ่มเฝ้ามุมรอศัตรู",
             action: () => sendTeamQuickOrder("hold")
-        },
-        {
-            hotkey: "7",
-            title: "จัดการทีมและบอท",
-            subtitle: "เติมบอท สลับฝ่าย เริ่มรอบใหม่ หรือกลับศูนย์บัญชาการ",
-            action: () => openBotAndTeamMenu()
         }
     ];
     openAccessibleMenu(`คำสั่งด่วนยุทธวิธี — แผนปัจจุบัน: ${curOrder.label || "สถานการณ์ปกติ"}`, items);
 }
 window.openQuickTacticalOrderMenu = openQuickTacticalOrderMenu;
 
+function getMyTeamLeader() {
+    const myTeam = (playerState && playerState.team) || "alpha";
+    if (currentTeamLeaders && currentTeamLeaders[myTeam]) {
+        return currentTeamLeaders[myTeam];
+    }
+    return null;
+}
+
+function isCurrentPlayerTeamLeader() {
+    if (!playerState || playerState.is_spectator) return false;
+    const myName = String(playerState.username || getCurrentUsername() || "").trim();
+    const leader = getMyTeamLeader();
+    if (!leader) return false;
+    return myName.toLowerCase() === String(leader).trim().toLowerCase();
+}
+
 function handleKeyBAction() {
-    const isPlayingBattle = Boolean(
+    const isBattle = Boolean(
         currentRoomId &&
         currentRoomId !== "command_hq" &&
-        currentRoomId !== "default" &&
+        currentRoomId !== "default"
+    );
+    const isPlayingBattle = Boolean(
+        isBattle &&
         currentRoomStatus === "playing" &&
         playerState &&
         !playerState.is_spectator &&
         (playerState.team === "alpha" || playerState.team === "bravo")
     );
     if (isPlayingBattle) {
+        if (!isCurrentPlayerTeamLeader()) {
+            const leader = getMyTeamLeader();
+            playSFXPanned("error_beep.ogg", 0, 0.85);
+            announceToPlayer(
+                leader
+                    ? `เฉพาะหัวหน้าฝั่งของคุณ (${leader}) เท่านั้นที่สามารถสั่งการบอทด้วยปุ่ม B ได้`
+                    : "เฉพาะหัวหน้าฝั่งของคุณเท่านั้นที่สามารถสั่งการบอทด้วยปุ่ม B ได้",
+                false
+            );
+            return;
+        }
         openQuickTacticalOrderMenu();
+    } else if (isBattle) {
+        if (!isRoomCreator && !isCurrentPlayerTeamLeader()) {
+            const leader = getMyTeamLeader() || currentRoomCreator;
+            playSFXPanned("error_beep.ogg", 0, 0.85);
+            announceToPlayer(`เฉพาะหัวหน้าฝั่ง (${leader || "เจ้าของห้อง"}) เท่านั้นที่สามารถจัดการบอทได้`, false);
+            return;
+        }
+        openBotAndTeamMenu();
     } else {
         openBotAndTeamMenu();
     }

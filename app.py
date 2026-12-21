@@ -270,6 +270,63 @@ def _ensure_bot_loop_before_request():
     ensure_bot_background_loop()
 
 
+def pick_death_scream_sfx() -> str:
+    """สุ่มเสียงร้องตอนล้ม/ตาย (m_death1..3.ogg) หากไม่มีไฟล์ให้ fallback เป็น death.ogg"""
+    candidates = [f"m_death{i}.ogg" for i in (1, 2, 3) if f"m_death{i}.ogg" in _AUDIO_FILE_INDEX]
+    return random.choice(candidates) if candidates else "death.ogg"
+
+
+def get_team_leader(room, team_id: str):
+    """
+    คืนชื่อหัวหน้าทีมของฝั่งนั้น (alpha หรือ bravo):
+    - หากหัวหน้าเดิมยังอยู่ในทีมและออนไลน์ (ไม่ถูกบอทคุมแทน) ให้คงเดิม
+    - มิฉะนั้นถ้าเจ้าของห้องอยู่ฝั่งนี้และออนไลน์ ให้เป็นหัวหน้าฝั่งนี้
+    - มิฉะนั้นเลือกผู้เล่นคนจริงที่ออนไลน์คนแรกของฝั่งนี้
+    """
+    if not room or team_id not in ("alpha", "bravo"):
+        return None
+    if not hasattr(room, "team_leaders") or not isinstance(room.team_leaders, dict):
+        room.team_leaders = {"alpha": None, "bravo": None}
+
+    eligible = [
+        uname for uname, pl in list(room.players.items())
+        if pl
+        and pl.get("team") == team_id
+        and not pl.get("is_bot")
+        and not pl.get("is_spectator")
+        and pl.get("online", True)
+        and not pl.get("bot_takeover")
+    ]
+    if not eligible:
+        # fallback: คนจริงในทีมแม้จะเพิ่งหลุดชั่วคราว
+        eligible = [
+            uname for uname, pl in list(room.players.items())
+            if pl
+            and pl.get("team") == team_id
+            and not pl.get("is_bot")
+            and not pl.get("is_spectator")
+        ]
+    if not eligible:
+        room.team_leaders[team_id] = None
+        return None
+
+    cur_leader = room.team_leaders.get(team_id)
+    if cur_leader and cur_leader in eligible:
+        return cur_leader
+    if room.creator and room.creator in eligible:
+        room.team_leaders[team_id] = room.creator
+        return room.creator
+    room.team_leaders[team_id] = eligible[0]
+    return eligible[0]
+
+
+def get_team_leaders_map(room) -> dict:
+    return {
+        "alpha": get_team_leader(room, "alpha"),
+        "bravo": get_team_leader(room, "bravo"),
+    }
+
+
 @app.route('/healthz', methods=['GET'])
 def healthz():
     ensure_bot_background_loop()
@@ -2562,6 +2619,7 @@ def api_init_state():
             "alpha": get_team_order(room, "alpha"),
             "bravo": get_team_order(room, "bravo"),
         },
+        "team_leaders": get_team_leaders_map(room),
         "round_over": match_summary["round_over"],
         "match_over": match_summary["match_over"],
         "next_round_at": match_summary["next_round_at"],
@@ -2619,6 +2677,7 @@ def build_world_sync_payload(room, map_name=None):
             "alpha": get_team_order(room, "alpha"),
             "bravo": get_team_order(room, "bravo"),
         },
+        "team_leaders": get_team_leaders_map(room),
         "round_over": match_summary["round_over"],
         "match_over": match_summary["match_over"],
         "next_round_at": match_summary["next_round_at"],
@@ -4544,6 +4603,7 @@ def on_fire_weapon(data):
                 room.match_state["first_blood"] = username
                 is_first_blood = True
 
+            death_sfx = pick_death_scream_sfx()
             emit("spatial_event", {
                 "type": "player_downed",
                 "room_id": room.id,
@@ -4554,6 +4614,7 @@ def on_fire_weapon(data):
                 "x": hit_entity["x"],
                 "y": hit_entity["y"],
                 "sfx": hit_sfx,
+                "death_sfx": death_sfx,
                 "msg": f"ทหาร {target_uname} ({hit_entity.get('team_name', '')}) ถูก {username} ยิงล้มลงที่พิกัด ({hit_entity['x']}, {hit_entity['y']})! (เพื่อนร่วมทีมสามารถเดินไปกด Enter ที่พิกัดนั้นเพื่อชุบชีวิตได้)"
             }, to=room_channel)
 
@@ -4564,7 +4625,8 @@ def on_fire_weapon(data):
                     "attacker": username,
                     "x": hit_entity["x"],
                     "y": hit_entity["y"],
-                    "damage": dmg
+                    "damage": dmg,
+                    "death_sfx": death_sfx,
                 }, to=victim_sid)
 
             # ตรวจสอบทันทีว่าทีมตรงข้ามตายหมดทุกคนหรือยัง
@@ -5394,6 +5456,14 @@ def on_team_quick_order(data=None):
         return
 
     my_team = p["team"]
+    team_leader = get_team_leader(room, my_team)
+    if team_leader and p["username"] != team_leader:
+        emit("team_order_result", {
+            "success": False,
+            "sfx": "error_beep.ogg",
+            "msg": f"เฉพาะหัวหน้าฝั่งของคุณ ({team_leader}) เท่านั้นที่สามารถสั่งการบอทด้วยปุ่ม B ได้"
+        })
+        return
     order_type = str(data.get("order") or "").strip().lower()
     target_name = str(data.get("target_username") or "").strip()
 
@@ -5907,6 +5977,7 @@ def _bot_ai_tick_for_room_locked(room):
                             room.match_state["first_blood"] = bot["username"]
                             is_first_blood = True
                         attacker_label = f"{bot['username']} (บอท AI แทน)" if bot.get("bot_takeover") else bot["username"]
+                        death_sfx = pick_death_scream_sfx()
                         socketio.emit("spatial_event", {
                             "type": "player_downed",
                             "room_id": room.id,
@@ -5917,6 +5988,7 @@ def _bot_ai_tick_for_room_locked(room):
                             "x": ray_hit_enemy["x"],
                             "y": ray_hit_enemy["y"],
                             "sfx": hit_sfx,
+                            "death_sfx": death_sfx,
                             "msg": f"ทหาร {ray_hit_enemy['username']} ({ray_hit_enemy.get('team_name', '')}) ถูก {attacker_label} ยิงล้มลงที่พิกัด ({ray_hit_enemy['x']}, {ray_hit_enemy['y']})! (เพื่อนร่วมทีมกด Enter ที่พิกัดนั้นเพื่อชุบชีวิตได้)"
                         }, to=room_channel)
 
@@ -5927,7 +5999,8 @@ def _bot_ai_tick_for_room_locked(room):
                                 "attacker": bot["username"],
                                 "x": ray_hit_enemy["x"],
                                 "y": ray_hit_enemy["y"],
-                                "damage": dmg
+                                "damage": dmg,
+                                "death_sfx": death_sfx,
                             }, to=victim_sid)
 
                         w_team_bot, _ = handle_victory_if_any(bot["map"], room_id=room.id)
