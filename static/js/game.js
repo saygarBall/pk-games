@@ -3363,6 +3363,8 @@ socket.on("assembly_event", (d) => {
 
 function applyMatchStartedPayload(d) {
     if (!d) return;
+    if (d.room_id === "command_hq" || d.room_id === "default") return;
+    if (currentRoomId === "command_hq" || currentRoomId === "default") return;
     if (d.room_id && d.room_id !== currentRoomId) return;
 
     currentRoomStatus = "playing";
@@ -4035,8 +4037,9 @@ socket.on("spatial_event", (d) => {
         }
     }
 
-    // 3. หากมีทีมใดทีมหนึ่งชนะรอบ หรือจบครบ 5 รอบ
+    // 3. หากมีทีมใดทีมหนึ่งชนะรอบ หรือจบครบ 5 รอบ (ห้ามประมวลผลในห้องบัญชาการทหารเด็ดขาด!)
     if (d.type === "round_victory") {
+        if (currentRoomId === "command_hq" || currentRoomId === "default" || d.room_id === "command_hq" || d.room_id === "default") return;
         syncRoundLockoutFromPayload(d, { forceRoundOver: true });
         stopAllTouchAndAutoLoops();
         stopAllDownedBeeLoops(true);
@@ -4053,6 +4056,7 @@ socket.on("spatial_event", (d) => {
     }
 
     if (d.type === "round_started") {
+        if (currentRoomId === "command_hq" || currentRoomId === "default" || d.room_id === "command_hq" || d.room_id === "default") return;
         currentRoomStatus = "playing";
         stopAllDownedBeeLoops(true);
         syncRoundLockoutFromPayload({
@@ -7243,6 +7247,11 @@ function handleKeyBAction() {
 window.handleKeyBAction = handleKeyBAction;
 
 function openBotAndTeamMenu() {
+    if (currentRoomId === "command_hq" || currentRoomId === "default") {
+        announceToPlayer("คุณอยู่ในห้องบัญชาการทหาร กำลังเปิดเมนูสร้างหรือดูรายชื่อปฏิบัติการให้ครับ", false);
+        openOperationsMainMenu();
+        return;
+    }
     const myTeamName = playerState.team === "bravo" ? "ผู้ก่อการร้าย (สัญลักษณ์ สีดำ)" : "หน่วยรบพิเศษ (สัญลักษณ์ สีเขียว)";
     const items = [
         {

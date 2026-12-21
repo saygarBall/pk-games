@@ -1457,6 +1457,12 @@ def assign_player_to_team(username, team_id, room_id=None):
     if team_id not in ("alpha", "bravo"):
         team_id = "alpha"
     room = get_current_room(room_id)
+    if room.id in ("command_hq", "default"):
+        p = get_or_create_player(username, room_id=room.id)
+        p["team"] = "command"
+        p["team_name"] = "ห้องบัญชาการทหาร"
+        p["is_spectator"] = False
+        return p
     players = room.players
     if hasattr(room, "register_team"):
         room.register_team(username, team_id)
@@ -2042,9 +2048,11 @@ def api_lobby_state():
 @app.route('/api/start_match', methods=['POST'])
 def api_start_match():
     data = request.get_json(silent=True) or {}
-    room_id = data.get("room_id") or session.get("room_id")
+    room_id = str(data.get("room_id") or session.get("room_id") or "").strip()
     if not room_id:
         return jsonify({"status": "error", "msg": "ไม่พบรหัสห้องสมรภูมิ"}), 400
+    if room_id in ("command_hq", "default"):
+        return jsonify({"status": "error", "msg": "ไม่สามารถเริ่มการรบในห้องบัญชาการทหารได้ กรุณาสร้างปฏิบัติการก่อน"}), 400
 
     room = ROOM_MANAGER.get_room(room_id)
     if not room:
@@ -2152,13 +2160,12 @@ def api_start_match():
 @app.route('/api/lobby_action', methods=['POST'])
 def api_lobby_action():
     data = request.get_json(silent=True) or {}
-    room_id = data.get("room_id") or session.get("room_id", "default")
-    if room_id not in ("command_hq", "default"):
-        room = ROOM_MANAGER.get_room(room_id)
-        if not room:
-            return jsonify({"status": "error", "msg": "ไม่พบห้องสมรภูมิที่ระบุ อาจถูกปิดไปแล้ว"}), 404
-    else:
-        room = ROOM_MANAGER.get_or_create_room(room_id)
+    room_id = str(data.get("room_id") or session.get("room_id") or "").strip()
+    if not room_id or room_id in ("command_hq", "default"):
+        return jsonify({"status": "error", "msg": "ไม่สามารถจัดการทีม 4v4 ในห้องบัญชาการทหารได้ กรุณาสร้างหรือเข้าร่วมปฏิบัติการก่อน"}), 400
+    room = ROOM_MANAGER.get_room(room_id)
+    if not room:
+        return jsonify({"status": "error", "msg": "ไม่พบห้องสมรภูมิที่ระบุ อาจถูกปิดไปแล้ว"}), 404
     action = (data.get("action") or "").strip()
     team_id = (data.get("team") or "alpha").strip()
     if team_id not in ("alpha", "bravo"):
@@ -3685,9 +3692,17 @@ def on_revive_teammate(data=None):
 
 @socketio.on("manage_team_bots")
 def on_manage_team_bots(data):
-    """จัดการทีม 4v4 และเพิ่ม/ลดบอทเมื่อเพื่อนเล่นไม่พอ"""
+    """จัดการทีม 4v4 และเพิ่ม/ลดบอทเมื่อเพื่อนเล่นไม่พอ (อนุญาตเฉพาะในห้องปฏิบัติการ ห้ามใช้ในห้องบัญชาการทหารเด็ดขาด!)"""
     room, p = resolve_room_and_player(data)
     if not p or not room or p.get("is_spectator"):
+        return
+    if room.id in ("command_hq", "default"):
+        emit("weapon_state", {
+            "current_slot": p["current_slot"],
+            "slot_data": p["slots"][p["current_slot"]],
+            "sfx": "error_beep.ogg",
+            "msg": "คุณอยู่ในห้องบัญชาการทหาร กรุณาสร้างทีมหรือเข้าร่วมปฏิบัติการก่อนจึงจะจัดการทีม 4v4 หรือเริ่มรอบได้"
+        })
         return
     username = p["username"]
     room_channel = f"room_{room.id}"

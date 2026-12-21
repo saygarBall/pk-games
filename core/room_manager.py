@@ -273,12 +273,18 @@ class GameRoom:
                 t["respawn_at"] = 0.0
 
     def reset_round(self, increment_round=True):
+        if self.id in ("command_hq", "default"):
+            self.status = "waiting"
+            return "ห้องบัญชาการทหารเป็นพื้นที่ปลอดภัยและฝึกซ้อม ไม่สามารถเริ่มรอบการรบได้"
         self.touch()
         msg = reset_new_round(self.players, match_state=self.match_state, increment_round=increment_round)
         self.refresh_ground_items_for_round(self.match_state.get("round_num", 1))
         return msg
 
     def reset_match(self, reset_inventory=False):
+        if self.id in ("command_hq", "default"):
+            self.status = "waiting"
+            return "ห้องบัญชาการทหารเป็นพื้นที่ปลอดภัยและฝึกซ้อม ไม่สามารถเริ่มแมตช์การรบได้"
         self.touch()
         from core.team_match import reset_match_state
         msg = reset_match_state(self.players, match_state=self.match_state, reset_inventory=reset_inventory)
@@ -286,10 +292,14 @@ class GameRoom:
         return msg
 
     def check_victory(self):
+        if self.id in ("command_hq", "default"):
+            return None, ""
         return check_team_elimination_victory(self.players, match_state=self.match_state)
 
     def spawn_bot_for_team(self, team_id: str):
-        """เพิ่มบอท AI เข้าสู่ทีมที่ระบุในห้องนี้"""
+        """เพิ่มบอท AI เข้าสู่ทีมที่ระบุในห้องนี้ (ห้ามสร้างในห้องบัญชาการทหาร)"""
+        if self.id in ("command_hq", "default"):
+            return None, "ไม่สามารถเพิ่มบอทในห้องบัญชาการทหารได้ กรุณาสร้างปฏิบัติการก่อน"
         import app
         return app.spawn_bot_for_team(team_id, room_id=self.id)
 
@@ -419,6 +429,15 @@ class RoomManager:
             now = time.time()
             for rid, r in list(self.rooms.items()):
                 if rid in ("command_hq", "default"):
+                    # ล้างรายชื่อผู้เล่นที่ออฟไลน์ค้างในห้องบัญชาการทหารเกิน 15 นาที เพื่อไม่ให้สะสมในหน่วยความจำ
+                    with r.lock:
+                        r.status = "waiting"
+                        stale_hq = [
+                            u for u, pl in list(r.players.items())
+                            if pl and (pl.get("is_bot") or (not pl.get("online", False) and (now - float(pl.get("last_seen", 0.0) or 0.0)) >= 900.0))
+                        ]
+                        for u in stale_hq:
+                            r.players.pop(u, None)
                     continue
 
                 room_age = now - r.created_at
