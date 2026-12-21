@@ -3399,6 +3399,7 @@ const casterVoiceSystem = {
     activeSource: null,
     activePriority: null,
     pendingTimer: null,
+    queuedClip: null,
     isPlaying: false,
 
     updateUI() {
@@ -3409,7 +3410,10 @@ const casterVoiceSystem = {
         }
     },
 
-    stop() {
+    stop(clearQueue = true) {
+        if (clearQueue) {
+            this.queuedClip = null;
+        }
         if (this.pendingTimer) {
             clearTimeout(this.pendingTimer);
             this.pendingTimer = null;
@@ -3427,7 +3431,7 @@ const casterVoiceSystem = {
     toggleMute() {
         this.enabled = !this.enabled;
         if (!this.enabled) {
-            this.stop();
+            this.stop(true);
         }
         this.updateUI();
         playSFXPanned("beep.ogg", 0, 0.75);
@@ -3446,11 +3450,16 @@ const casterVoiceSystem = {
         if (this.isPlaying) {
             const curRank = rank[this.activePriority || "low"] || 1;
             const newRank = rank[prio] || 2;
-            // ห้ามพากย์ทับกัน: ยอมให้เฉพาะ high ตัดจังหวะ low เท่านั้น ที่เหลือข้ามเพื่อไม่ให้รก
-            if (!(newRank === 3 && curRank === 1)) {
+            if (newRank === 3 && curRank === 1) {
+                // จังหวะไคลแมกซ์สำคัญ (high) ตัดเสียงวิเคราะห์ทั่วไป (low) ได้ทันที
+                this.stop(true);
+            } else if (newRank === 3 && curRank >= 2) {
+                // เก็บคิวไคลแมกซ์ล่าสุดไว้ 1 ช่อง เพื่อเล่นต่อทันทีหลังประโยคปัจจุบันจบ (ไม่ตัดกลางคำและไม่พลาดช็อตสำคัญ)
+                this.queuedClip = Object.assign({}, d, { delay_ms: 120 });
+                return;
+            } else {
                 return;
             }
-            this.stop();
         }
 
         const delayMs = Math.max(0, Number(d.delay_ms) || 0);
@@ -3479,7 +3488,7 @@ const casterVoiceSystem = {
             }
             if (!buf || !this.enabled || !playerState || !playerState.is_spectator) return;
 
-            this.stop();
+            this.stop(false);
             const src = audioCtx.createBufferSource();
             src.buffer = buf;
             const gain = audioCtx.createGain();
@@ -3495,6 +3504,11 @@ const casterVoiceSystem = {
                     this.activeSource = null;
                     this.isPlaying = false;
                     this.activePriority = null;
+                    if (this.queuedClip && this.enabled && playerState && playerState.is_spectator) {
+                        const nextClip = this.queuedClip;
+                        this.queuedClip = null;
+                        this.handleIncoming(nextClip);
+                    }
                 }
             };
             try {

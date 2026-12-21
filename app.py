@@ -102,6 +102,9 @@ from core.caster_voice import (
     pick_caster_clip,
     reset_room_caster_state,
     can_trigger_caster,
+    get_caster_silence_info,
+    record_killer_for_double_kill,
+    _get_state as get_caster_room_state,
 )
 
 VALID_UI_MODES = ("desktop", "blind_mobile", "sighted_mobile")
@@ -4090,6 +4093,9 @@ def on_pickup_item(data=None):
             "sfx": new_slot["draw_sfx"],
         }, to=room_channel, include_self=False)
 
+        if int(cfg.get("lvl", 1) or 1) >= 4 and room.status == "playing":
+            emit_caster_to_spectators(room, "high_tier_loot", delay_ms=250)
+
         broadcast_world_sync(room_id=room.id)
         return
 
@@ -4267,6 +4273,8 @@ def on_use_blood_bag(data=None):
         "sfx": "syringe.ogg",
     }, to=room_channel, include_self=False)
     record_sensory_event(room, username, p.get("team", ""), p["x"], p["y"], "heal")
+    if old_hp <= int(p["max_hp"] * 0.35) and room.status == "playing":
+        emit_caster_to_spectators(room, "clutch_heal", delay_ms=250)
 
     broadcast_world_sync(room_id=room.id)
 
@@ -4740,7 +4748,7 @@ def on_fire_weapon(data):
             if victory_msg:
                 hit_msg = f"{hit_msg} | {victory_msg}"
             elif not w_team_hit:
-                check_hq_radio_after_down(room, hit_entity.get("team"), is_first_blood=is_first_blood)
+                check_hq_radio_after_down(room, hit_entity.get("team"), is_first_blood=is_first_blood, killer_username=username)
         else:
             emit_caster_to_spectators(room, "firefight", delay_ms=250)
             leveled_up, level_msg = award_player_exp(p, hit_exp)
@@ -5244,6 +5252,8 @@ def bot_try_pickup_ground_item(bot, room=None):
                     "y": bot["y"],
                     "sfx": new_s["draw_sfx"],
                 }, to=room_channel)
+                if room and int(req_lvl or 1) >= 4 and room.status == "playing":
+                    emit_caster_to_spectators(room, "high_tier_loot", delay_ms=250)
                 return True
         elif item["type"] == "magazine":
             btype = item["bullet_type"]
@@ -5656,34 +5666,35 @@ def on_team_quick_order(data=None):
     broadcast_world_sync(room_id=room.id, force=True)
 
 
-def emit_caster_to_spectators(room, event_type: str, delay_ms: int = 0):
+def emit_caster_to_spectators(room, event_type: str, delay_ms: int = 0) -> bool:
     """ส่งเสียงพากย์สด Esports เฉพาะผู้ชม (Spectators) ในห้องนั้นเท่านั้น (ไม่รบกวนผู้เล่นจริง)"""
     if not room or not event_type:
-        return
+        return False
     spectator_names = [
         uname for uname, pl in list(room.players.items())
         if pl and pl.get("is_spectator") and pl.get("online", True)
     ]
     if not spectator_names:
-        return
+        return False
     spectator_sids = []
     for uname in spectator_names:
         sid = get_room_user_sid(room.id, uname)
         if sid:
             spectator_sids.append(sid)
     if not spectator_sids:
-        return
+        return False
     if not can_trigger_caster(room, event_type):
-        return
+        return False
     clip = pick_caster_clip(room, event_type, SOUNDS_DIR)
     if not clip:
-        return
+        return False
     payload = {
         "room_id": room.id,
         "event": event_type,
         "clip_id": clip["clip_id"],
         "sfx": clip["sfx"],
         "text": clip["text"],
+        "voice": clip.get("voice", "Puck"),
         "priority": clip["priority"],
         "volume": float(clip.get("volume", CASTER_DEFAULT_VOLUME)),
         "delay_ms": max(0, int(delay_ms or 0)),
@@ -5693,10 +5704,92 @@ def emit_caster_to_spectators(room, event_type: str, delay_ms: int = 0):
             socketio.emit("caster_voice", payload, to=sid)
         except Exception:
             pass
+    return True
 
 
-def check_hq_radio_after_down(room, victim_team: str, is_first_blood: bool = False):
-    """ตรวจจำนวนผู้รอดชีวิตหลังมีคนล้ม เพื่อส่งวิทยุศูนย์บัญชาการ + เสียงพากย์ Esports ให้ผู้ชม"""
+def check_caster_dead_air(room):
+    """
+    Dead-Air Watchdog: ตรวจสอบห้องที่มีผู้ชมออนไลน์อยู่
+    - ช่วงพัก 30 วิระหว่างรอบ: พากย์สรุปสถานการณ์คะแนน 1 ครั้งไม่ให้เงียบเหงา
+    - ช่วงกำลังรบ: หากไม่มีเสียงพากย์เกิน 12–15 วินาที ให้วิเคราะห์สถานการณ์จริงในสนามแล้วพากย์เติมทันที
+    """
+    if not room or room.id in ("command_hq", "default") or room.status != "playing":
+        return
+    has_spec = any(
+        pl and pl.get("is_spectator") and pl.get("online", True)
+        for pl in list(room.players.values())
+    )
+    if not has_spec:
+        return
+
+    now = time.time()
+    ms = room.match_state or {}
+
+    # 1. ช่วงพักระหว่างรอบ (Intermission 30s) -> พากย์วิเคราะห์ 1 ครั้งช่วงเหลือ 10–22 วินาที
+    if ms.get("round_over"):
+        if ms.get("match_over"):
+            return
+        next_at = float(ms.get("next_round_at", 0.0) or 0.0)
+        rem = next_at - now
+        st = get_caster_room_state(room)
+        if not st.get("intermission_spoken") and 10.0 <= rem <= 22.5:
+            a_w = int(ms.get("alpha_wins", 0) or 0)
+            b_w = int(ms.get("bravo_wins", 0) or 0)
+            ev = "intermission_tied" if a_w == b_w else "intermission_lead"
+            if emit_caster_to_spectators(room, ev, delay_ms=150):
+                st["intermission_spoken"] = True
+        return
+
+    # 2. ช่วงกำลังรบ -> เช็คระยะเวลาที่เงียบ (Dead Air)
+    silence_sec, target_gap = get_caster_silence_info(room, now)
+    if silence_sec < target_gap:
+        return
+
+    alpha_alive = [
+        m for m in get_team_members(room.players, "alpha")
+        if m.get("alive", True) and m.get("hp", 0) > 0
+    ]
+    bravo_alive = [
+        m for m in get_team_members(room.players, "bravo")
+        if m.get("alive", True) and m.get("hp", 0) > 0
+    ]
+    if not alpha_alive or not bravo_alive:
+        return
+
+    # คำนวณระยะห่างที่ใกล้ที่สุดระหว่างทั้งสองฝ่าย ณ ตอนนี้
+    min_dist = 999
+    for a in alpha_alive:
+        ax, ay = int(a.get("x", 0)), int(a.get("y", 0))
+        for b in bravo_alive:
+            d = abs(ax - int(b.get("x", 0))) + abs(ay - int(b.get("y", 0)))
+            if d < min_dist:
+                min_dist = d
+
+    st = get_caster_room_state(room)
+    round_elapsed = max(0.0, now - float(st.get("round_start_ts", now) or now))
+
+    # เลือกเหตุการณ์อ่านเกมให้ตรงกับสภาพสนามจริงที่สุด
+    candidates = []
+    if min_dist <= 14:
+        candidates.append("proximity")
+    if round_elapsed <= 22.0 and len(alpha_alive) >= 4 and len(bravo_alive) >= 4:
+        candidates.append("early_loot")
+    if len(alpha_alive) == len(bravo_alive):
+        candidates.append("standoff")
+    else:
+        candidates.append("hunt_tension")
+    # เพิ่มตัวสำรองกรณีตัวหลักติดคูลดาวน์
+    for fallback_ev in ("standoff", "hunt_tension", "proximity"):
+        if fallback_ev not in candidates:
+            candidates.append(fallback_ev)
+
+    for ev in candidates:
+        if emit_caster_to_spectators(room, ev, delay_ms=150):
+            break
+
+
+def check_hq_radio_after_down(room, victim_team: str, is_first_blood: bool = False, killer_username: str = ""):
+    """ตรวจจำนวนผู้รอดชีวิตหลังมีคนล้ม เพื่อส่งวิทยุศูนย์บัญชาการ + เสียงพากย์ Esports คู่ดูโอให้ผู้ชม"""
     if not room or victim_team not in ("alpha", "bravo") or room.status != "playing":
         return
     if (room.match_state or {}).get("round_over"):
@@ -5711,19 +5804,27 @@ def check_hq_radio_after_down(room, victim_team: str, is_first_blood: bool = Fal
     elif alive_cnt >= 2:
         emit_hq_radio_to_team(room, victim_team, "ally_down", delay_ms=550)
 
-    # เสียงพากย์สด Esports สำหรับผู้ชมตามลำดับความสำคัญของจังหวะเกม
+    is_double_kill = record_killer_for_double_kill(room, killer_username) if killer_username else False
+    takedown_ev = "alpha_takedown" if victim_team == "bravo" else "bravo_takedown"
+
+    # เสียงพากย์สด Esports สำหรับผู้ชมตามลำดับความสำคัญ (ถ้าตัวหลักใช้ไปแล้วจะไหลลงมาพากย์ takedown ทันที!)
+    spoken = False
     if alpha_alive == 1 and bravo_alive == 1:
-        emit_caster_to_spectators(room, "duel_1v1", delay_ms=600)
-    elif is_first_blood:
-        emit_caster_to_spectators(room, "first_blood", delay_ms=550)
-    elif alpha_alive == 1 and victim_team == "alpha":
-        emit_caster_to_spectators(room, "alpha_last_man", delay_ms=650)
-    elif bravo_alive == 1 and victim_team == "bravo":
-        emit_caster_to_spectators(room, "bravo_last_man", delay_ms=650)
-    elif alpha_alive - bravo_alive >= 2 and bravo_alive >= 1:
-        emit_caster_to_spectators(room, "alpha_advantage", delay_ms=700)
-    elif bravo_alive - alpha_alive >= 2 and alpha_alive >= 1:
-        emit_caster_to_spectators(room, "bravo_advantage", delay_ms=700)
+        spoken = emit_caster_to_spectators(room, "duel_1v1", delay_ms=600)
+    if not spoken and is_double_kill:
+        spoken = emit_caster_to_spectators(room, "double_kill", delay_ms=500)
+    if not spoken and is_first_blood:
+        spoken = emit_caster_to_spectators(room, "first_blood", delay_ms=550)
+    if not spoken and alpha_alive == 1 and victim_team == "alpha":
+        spoken = emit_caster_to_spectators(room, "alpha_last_man", delay_ms=650)
+    if not spoken and bravo_alive == 1 and victim_team == "bravo":
+        spoken = emit_caster_to_spectators(room, "bravo_last_man", delay_ms=650)
+    if not spoken and alpha_alive - bravo_alive >= 2 and bravo_alive >= 1:
+        spoken = emit_caster_to_spectators(room, "alpha_advantage", delay_ms=650)
+    if not spoken and bravo_alive - alpha_alive >= 2 and alpha_alive >= 1:
+        spoken = emit_caster_to_spectators(room, "bravo_advantage", delay_ms=650)
+    if not spoken and alpha_alive >= 1 and bravo_alive >= 1:
+        emit_caster_to_spectators(room, takedown_ev, delay_ms=450)
 
 
 def check_disconnect_bot_takeovers(target_room=None):
@@ -6002,10 +6103,13 @@ def _bot_ai_tick_for_room_locked(room):
             )
 
         # 3.1 ข้อ 1: ถอยหลบหลังกำบังและกดใช้ถุงเลือดเติมเลือดตัวเอง (เมื่อ HP < 42% และมีถุงเลือด)
+        prev_bot_hp = int(bot.get("hp", 0) or 0)
         if bot_try_self_heal(
             room, bot, visible_enemies, now,
             _emit_bot_spatial, step_bot_towards, is_tile_occupied_by_other, _emit_bot_team_radio
         ):
+            if int(bot.get("hp", 0) or 0) > prev_bot_hp and prev_bot_hp <= int(bot.get("max_hp", 1000) * 0.35):
+                emit_caster_to_spectators(room, "clutch_heal", delay_ms=250)
             any_action = True
             continue
 
@@ -6222,7 +6326,7 @@ def _bot_ai_tick_for_room_locked(room):
 
                         w_team_bot, _ = handle_victory_if_any(bot["map"], room_id=room.id)
                         if not w_team_bot:
-                            check_hq_radio_after_down(room, ray_hit_enemy.get("team"), is_first_blood=is_first_blood)
+                            check_hq_radio_after_down(room, ray_hit_enemy.get("team"), is_first_blood=is_first_blood, killer_username=bot["username"])
                     else:
                         emit_caster_to_spectators(room, "firefight", delay_ms=250)
                         socketio.emit("spatial_event", {
@@ -6587,7 +6691,15 @@ def check_round_transitions():
         emit_hq_radio_to_team(room, "alpha", "round_start", delay_ms=1100)
         emit_hq_radio_to_team(room, "bravo", "round_start", delay_ms=1100)
         is_decider = (r_num >= max_r) or (a_w == 2 and b_w == 2)
-        emit_caster_to_spectators(room, "final_round" if is_decider else "round_start", delay_ms=950)
+        if is_decider:
+            round_caster_ev = "final_round"
+        elif a_w >= 2 and b_w < 2:
+            round_caster_ev = "match_point_alpha"
+        elif b_w >= 2 and a_w < 2:
+            round_caster_ev = "match_point_bravo"
+        else:
+            round_caster_ev = "round_start"
+        emit_caster_to_spectators(room, round_caster_ev, delay_ms=950)
 
 
 @socketio.on("heartbeat")
@@ -6686,13 +6798,14 @@ def _bot_background_loop():
             _BOT_LAST_ERROR = f"check_target_respawns: {e}"
             traceback.print_exc()
 
-        # 4. ส่ง world_sync ประจำทุกๆ 1.5 วินาที ให้ทุกห้องที่กำลังเล่น เพื่อการแทรคที่แม่นยำและเรียลไทม์เสมอ
+        # 4. ส่ง world_sync ประจำทุกๆ 1.5 วินาที ให้ทุกห้องที่กำลังเล่น เพื่อการแทรคที่แม่นยำและเรียลไทม์เสมอ + Dead-Air Watchdog เสียงพากย์ผู้ชม
         if now - last_sync >= 1.5:
             last_sync = now
             try:
                 for r in ROOM_MANAGER.get_all_rooms():
                     if r.status == "playing":
                         broadcast_world_sync(room_id=r.id)
+                        check_caster_dead_air(r)
             except Exception as e:
                 import traceback
                 _BOT_LAST_ERROR = f"broadcast_world_sync: {e}"

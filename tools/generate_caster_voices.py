@@ -65,7 +65,11 @@ def generate_via_gemini_tts(api_key: str, clip_id: str, meta: dict, raw_wav_path
     from google.genai import types
 
     client = genai.Client(api_key=api_key)
-    prompt = f"{meta['style']}:\n{meta['text']}"
+    # โมเดล gemini-3.8-* อ่าน contents ตรงๆ เป็นคำพูด (ถ้าใส่คำสั่งสไตล์ใน contents จะอ่านคำสั่งออกเสียงด้วย)
+    if "3.8" in str(model):
+        prompt = meta["text"]
+    else:
+        prompt = f"{meta['style']}:\n{meta['text']}"
     response = client.models.generate_content(
         model=model,
         contents=prompt,
@@ -117,15 +121,30 @@ def generate_via_gemini_tts(api_key: str, clip_id: str, meta: dict, raw_wav_path
 def main():
     parser = argparse.ArgumentParser(description="Generate Esports Caster Voices via Google AI Studio TTS")
     parser.add_argument("--api-key", default="")
-    parser.add_argument("--model", default="gemini-2.5-flash-preview-tts")
+    parser.add_argument("--api-keys", default="", help="Comma-separated API keys for automatic rotation")
+    parser.add_argument("--model", default="gemini-3.1-flash-tts-preview")
+    parser.add_argument("--models", default="", help="Comma-separated TTS models for automatic rotation")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--only", default="")
     args = parser.parse_args()
 
-    api_key = load_api_key(args.api_key)
-    if not api_key:
+    keys = [k.strip() for k in (args.api_keys or "").split(",") if k.strip()]
+    if not keys:
+        single = load_api_key(args.api_key)
+        if single:
+            keys = [single]
+    if not keys:
         print("ERROR: GEMINI_API_KEY not found in .env or environment!")
         sys.exit(1)
+
+    models = [m.strip() for m in (args.models or "").split(",") if m.strip()]
+    if not models:
+        models = [args.model]
+
+    # Build rotation pool of (model, key) pairs
+    pool = [(m, k) for m in models for k in keys]
+    pool_idx = 0
+    exhausted_pairs = set()
 
     os.makedirs(OUT_DIR, exist_ok=True)
     target_ids = list(CASTER_SCRIPTS.keys())
@@ -146,10 +165,24 @@ def main():
             meta = CASTER_SCRIPTS[cid]
             raw_wav = os.path.join(tmpdir, f"{cid}.wav")
             success = False
-            for attempt in range(1, 5):
+            tried_in_clip = 0
+            max_tries = max(6, len(pool) * 2)
+            while tried_in_clip < max_tries and len(exhausted_pairs) < len(pool):
+                # Find next non-exhausted (model, key) pair
+                found = False
+                for _ in range(len(pool)):
+                    cand = pool[pool_idx % len(pool)]
+                    pool_idx += 1
+                    if cand not in exhausted_pairs:
+                        cur_model, cur_key = cand
+                        found = True
+                        break
+                if not found:
+                    break
+                tried_in_clip += 1
                 try:
-                    print(f"[{idx}/{total}] TTS  {cid} (attempt {attempt}) ...", flush=True)
-                    generate_via_gemini_tts(api_key, cid, meta, raw_wav, args.model)
+                    print(f"[{idx}/{total}] TTS  {cid} ({meta.get('voice','Puck')} @ {cur_model}) ...", flush=True)
+                    generate_via_gemini_tts(cur_key, cid, meta, raw_wav, cur_model)
                     apply_broadcast_studio_filter(raw_wav, out_ogg)
                     sz_kb = os.path.getsize(out_ogg) / 1024.0
                     print(f"[{idx}/{total}] DONE {cid}.ogg ({sz_kb:.1f} KB)", flush=True)
@@ -158,17 +191,22 @@ def main():
                     break
                 except Exception as e:
                     msg = str(e)
-                    print(f"[{idx}/{total}] ERR  {cid}: {msg[:180]}", flush=True)
-                    if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "quota" in msg.lower():
-                        wait_s = 12 * attempt
-                        print(f"    Rate limit hit -> sleeping {wait_s}s ...", flush=True)
-                        time.sleep(wait_s)
+                    print(f"[{idx}/{total}] ERR  {cid} ({cur_model}): {msg[:200]}", flush=True)
+                    if "limit: 0" in msg or "PerDay" in msg or "generate_content_free_tier_requests" in msg:
+                        print(f"    -> Marking ({cur_model}, ...{cur_key[-4:]}) daily-exhausted, rotating!", flush=True)
+                        exhausted_pairs.add((cur_model, cur_key))
+                    elif "429" in msg or "RESOURCE_EXHAUSTED" in msg or "quota" in msg.lower():
+                        print("    -> RPM limit hit, sleeping 15s and rotating...", flush=True)
+                        time.sleep(15)
+                    elif "404" in msg or "NOT_FOUND" in msg or "not supported" in msg.lower():
+                        print(f"    -> Model {cur_model} unavailable, skipping.", flush=True)
+                        exhausted_pairs.add((cur_model, cur_key))
                     else:
                         time.sleep(3)
             if not success:
                 failed.append(cid)
             else:
-                time.sleep(1.2)
+                time.sleep(1.0)
 
     print(f"\nSUMMARY: {ok_cnt}/{total} clips ready in {OUT_DIR}")
     if failed:
