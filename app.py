@@ -2049,6 +2049,8 @@ def api_start_match():
             "x": pl["x"],
             "y": pl["y"],
             "angle": pl["angle"],
+            "slots": pl.get("slots", {}),
+            "blood_bags": pl.get("blood_bags", 10),
             "weapon_name": (pl.get("slots", {}).get(str(pl.get("current_slot", "1")), {}) or {}).get("thai_name", "มีด"),
         }
         for uname, pl in list(room.players.items())

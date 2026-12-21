@@ -1556,8 +1556,33 @@ function isChatFormOpen() {
     return Boolean(formBox && formBox.style.display !== "none" && formBox.style.display !== "");
 }
 
+let sightedBtKbdEnabled = false;
+
+function activateSightedBluetoothKeyboard() {
+    ensureAudioContext();
+    sightedBtKbdEnabled = !sightedBtKbdEnabled;
+    const btn = document.getElementById("sighted-kbd-btn");
+    const inp = document.getElementById("sighted-bt-kbd-input");
+    if (btn) {
+        btn.classList.toggle("active", sightedBtKbdEnabled);
+        btn.textContent = sightedBtKbdEnabled ? "⌨️ คีย์บอร์ด: เปิด" : "⌨️ คีย์บอร์ด";
+    }
+    if (sightedBtKbdEnabled && inp) {
+        try {
+            inp.focus({ preventScroll: true });
+        } catch (e) {
+            try { inp.focus(); } catch (err) {}
+        }
+        announceToPlayer("เปิดโหมดรับแป้นพิมพ์บลูทูธแล้ว ใช้ลูกศรหรือ WASD เดิน, Q/E หัน, Space ยิง, R รีโหลด, M ถุงเลือด, Enter เปิดเมนู", false);
+    } else if (inp && document.activeElement === inp) {
+        try { inp.blur(); } catch (e) {}
+        announceToPlayer("ปิดโหมดล็อกแป้นพิมพ์บลูทูธแล้ว (ยังใช้แป้นพิมพ์ปกติและสัมผัสหน้าจอได้)", false);
+    }
+}
+window.activateSightedBluetoothKeyboard = activateSightedBluetoothKeyboard;
+
 function focusGameStage(force = false) {
-    if (!force && currentUIMode !== "desktop" && currentUIMode !== "blind_mobile") return;
+    if (!force && currentUIMode !== "desktop" && currentUIMode !== "blind_mobile" && !(currentUIMode === "sighted_mobile" && sightedBtKbdEnabled)) return;
     if (isFirstTimeSetupOpen() || isVictoryModalOpen() || isChatFormOpen() || currentMode === "chat") {
         return;
     }
@@ -1572,6 +1597,19 @@ function focusGameStage(force = false) {
                 }
             } catch (e) {
                 try { btInput.focus(); } catch (err) {}
+            }
+            return;
+        }
+    }
+    if (currentUIMode === "sighted_mobile" && sightedBtKbdEnabled) {
+        const sBtInput = document.getElementById("sighted-bt-kbd-input");
+        if (sBtInput) {
+            try {
+                if (document.activeElement !== sBtInput) {
+                    sBtInput.focus({ preventScroll: true });
+                }
+            } catch (e) {
+                try { sBtInput.focus(); } catch (err) {}
             }
             return;
         }
@@ -3350,6 +3388,9 @@ function applyMatchStartedPayload(d) {
             playerState.alive = me.alive;
             if (me.team) playerState.team = me.team;
             if (me.team_name) playerState.team_name = me.team_name;
+            if (me.slots) playerState.slots = me.slots;
+            if (me.blood_bags !== undefined) playerState.blood_bags = me.blood_bags;
+            window.playerState = playerState;
             if (window.Tactical3DRenderer) {
                 if (typeof window.Tactical3DRenderer.resetMapState === "function") {
                     window.Tactical3DRenderer.resetMapState(playerState.x, playerState.y, playerState.angle);
@@ -5040,10 +5081,14 @@ window.addEventListener("keydown", (e) => {
         return;
     }
 
-    // Ignore if typing in any other input box (ยกเว้นช่องรับคีย์บอร์ดบลูทูธ #blind-bt-kbd-input ซึ่งใช้ควบคุมเกมโดยตรง!)
-    const isBtKbdCapture = Boolean(e.target && e.target.id === "blind-bt-kbd-input");
+    // Ignore if typing in any other input box (ยกเว้นช่องรับคีย์บอร์ดบลูทูธ #blind-bt-kbd-input และ #sighted-bt-kbd-input!)
+    const isBtKbdCapture = Boolean(e.target && (e.target.id === "blind-bt-kbd-input" || e.target.id === "sighted-bt-kbd-input"));
     if (e.target && !isBtKbdCapture && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
         return;
+    }
+    // ในโหมดคนตาดีบนมือถือ หากก่อนหน้านี้แตะปุ่มบนจอค้างโฟกัสไว้ ให้คลายโฟกัสก่อน เพื่อไม่ให้กด Space/Enter บนคีย์บอร์ดไปซ้ำกับปุ่มบนจอ
+    if (currentUIMode === "sighted_mobile" && e.target && e.target.tagName === "BUTTON") {
+        try { e.target.blur(); } catch (err) {}
     }
 
     const key = e.key || "";
@@ -5472,7 +5517,7 @@ window.addEventListener("keyup", (e) => {
     if (e.code === "KeyG" || e.key === "g" || e.key === "G" || e.key === "เ" || e.key === "ฌ" || kc === 71) {
         const activeEl = document.activeElement;
         const activeTag = activeEl ? activeEl.tagName : "";
-        if ((activeTag === "INPUT" || activeTag === "TEXTAREA") && (!activeEl || activeEl.id !== "blind-bt-kbd-input")) return;
+        if ((activeTag === "INPUT" || activeTag === "TEXTAREA") && (!activeEl || (activeEl.id !== "blind-bt-kbd-input" && activeEl.id !== "sighted-bt-kbd-input"))) return;
         if (!window.isVoiceMicLocked) {
             window.stopVoiceRecording();
         }
@@ -8688,18 +8733,26 @@ function dispatchBlindBluetoothChar(ch) {
 }
 
 function initMobileTouchSystems() {
-    // 0. ช่องรับแป้นพิมพ์บลูทูธในโหมดคนตาบอดบนโทรศัพท์ (#blind-bt-kbd-input)
+    // 0. ช่องรับแป้นพิมพ์บลูทูธในโหมดคนตาบอด (#blind-bt-kbd-input) และโหมดคนตาดีบนโทรศัพท์ (#sighted-bt-kbd-input)
     // รองรับทั้ง iOS VoiceOver (ปิด QuickNav อัตโนมัติเมื่อโฟกัส) และ Android TalkBack + IME keyCode=229
-    const btInput = document.getElementById("blind-bt-kbd-input");
-    if (btInput) {
-        updateBlindTTSToggleUI();
-        btInput.addEventListener("focus", () => {
-            ensureAudioContext();
-            btInput.value = "";
-            if (currentUIMode === "blind_mobile" && currentMode === "map") {
-                announceToPlayer("พร้อมควบคุมด้วยแป้นพิมพ์บลูทูธแล้ว กดลูกศรเดิน กด Q E หันตัว กด Space ยิง กด Enter เปิดเมนู", false);
-            }
-        });
+    ["blind-bt-kbd-input", "sighted-bt-kbd-input"].forEach((inpId) => {
+        const btInput = document.getElementById(inpId);
+        if (!btInput) return;
+        if (inpId === "blind-bt-kbd-input") {
+            updateBlindTTSToggleUI();
+            btInput.addEventListener("focus", () => {
+                ensureAudioContext();
+                btInput.value = "";
+                if (currentUIMode === "blind_mobile" && currentMode === "map") {
+                    announceToPlayer("พร้อมควบคุมด้วยแป้นพิมพ์บลูทูธแล้ว กดลูกศรเดิน กด Q E หันตัว กด Space ยิง กด Enter เปิดเมนู", false);
+                }
+            });
+        } else {
+            btInput.addEventListener("focus", () => {
+                ensureAudioContext();
+                btInput.value = "";
+            });
+        }
         btInput.addEventListener("input", () => {
             const val = btInput.value || "";
             btInput.value = "";
@@ -8710,7 +8763,7 @@ function initMobileTouchSystems() {
                 dispatchBlindBluetoothChar(ch);
             }
         });
-    }
+    });
 
     // 1. ปุ่มยิงแบบกดค้าง (Hold-to-Auto-Fire) + รองรับ TalkBack/VoiceOver Double-Tap (click)
     ["blind-fire-btn", "sighted-fire-btn", "sm-btn-fire"].forEach(btnId => {
@@ -9727,8 +9780,274 @@ async function applySavedProfileOnStartup() {
     }
 }
 
+// ==========================================
+//  GAMEPAD / CONTROLLER SUPPORT (Xbox / PS / Switch / Bluetooth Mobile Gamepad)
+//  - ใช้ได้ทั้งโหมดคนตาดีบนมือถือ คอมพิวเตอร์ และคนตาบอด
+//  - ก้านซ้าย/D-Pad: เดิน | ก้านขวา: หันซ้าย-ขวา | R2/R1: ยิง | X: รีโหลด | B: ถุงเลือด | A: Enter/โต้ตอบ | Y/L1: สลับอาวุธ | L2: เช็คระยะ D | Select: แทรคคน | Start: เมนู
+// ==========================================
+function cycleOccupiedWeaponSlot(step = 1) {
+    if (!playerState || !playerState.slots) return;
+    const keys = ["1", "2", "3", "4", "5", "6"].filter((k) => {
+        const s = playerState.slots[k];
+        return s && !s.empty;
+    });
+    if (keys.length === 0) return;
+    const cur = String(playerState.current_slot || "1");
+    let idx = keys.indexOf(cur);
+    if (idx < 0) idx = 0;
+    const nextIdx = (idx + step + keys.length) % keys.length;
+    blindSelectSlot(keys[nextIdx]);
+}
+
+function initGamepadController() {
+    if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return;
+
+    const gpState = {
+        rafId: null,
+        connectedCount: 0,
+        prevButtons: {},
+        lastMoveTs: 0,
+        lastTurnTs: 0,
+        lastMenuNavTs: 0,
+        fireHeld: false,
+    };
+
+    const updateBadge = (connected) => {
+        const badge = document.getElementById("gamepad-status-badge");
+        if (badge) {
+            badge.style.display = connected ? "inline-flex" : "none";
+        }
+    };
+
+    const getActivePad = () => {
+        try {
+            const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+            if (!pads) return null;
+            for (let i = 0; i < pads.length; i++) {
+                if (pads[i] && pads[i].connected) return pads[i];
+            }
+        } catch (e) {}
+        return null;
+    };
+
+    const isBtnPressed = (pad, idx, threshold = 0.4) => {
+        if (!pad || !pad.buttons || idx >= pad.buttons.length) return false;
+        const b = pad.buttons[idx];
+        if (!b) return false;
+        return Boolean(b.pressed || (typeof b.value === "number" && b.value > threshold));
+    };
+
+    const justPressed = (pad, idx, threshold = 0.4) => {
+        const cur = isBtnPressed(pad, idx, threshold);
+        const key = `${pad.index}:${idx}`;
+        const prev = Boolean(gpState.prevButtons[key]);
+        gpState.prevButtons[key] = cur;
+        return cur && !prev;
+    };
+
+    const stopGamepadFire = () => {
+        if (!gpState.fireHeld) return;
+        gpState.fireHeld = false;
+        spaceHeld = false;
+        stopAutoFireLoop();
+    };
+
+    const sendSyntheticMenuKey = (keyName) => {
+        if (typeof handleMenuKeydown !== "function") return;
+        handleMenuKeydown({
+            key: keyName,
+            code: keyName,
+            keyCode: keyName === "ArrowUp" ? 38 : (keyName === "ArrowDown" ? 40 : (keyName === "Enter" ? 13 : 27)),
+            preventDefault() {},
+            stopPropagation() {},
+        });
+    };
+
+    const pollLoop = () => {
+        const pad = getActivePad();
+        if (!pad) {
+            stopGamepadFire();
+            gpState.rafId = null;
+            gpState.connectedCount = 0;
+            updateBadge(false);
+            return;
+        }
+
+        const now = performance.now();
+        const axes = pad.axes || [];
+        const lx = Number(axes[0] || 0);
+        const ly = Number(axes[1] || 0);
+        const rx = Number(axes[2] || 0);
+
+        const dpadUp = isBtnPressed(pad, 12);
+        const dpadDown = isBtnPressed(pad, 13);
+        const dpadLeft = isBtnPressed(pad, 14);
+        const dpadRight = isBtnPressed(pad, 15);
+
+        const btnA = justPressed(pad, 0);
+        const btnB = justPressed(pad, 1);
+        const btnX = justPressed(pad, 2);
+        const btnY = justPressed(pad, 3);
+        const btnL1 = justPressed(pad, 4);
+        const btnR1Pressed = isBtnPressed(pad, 5);
+        const btnR1Just = justPressed(pad, 5);
+        const btnL2 = justPressed(pad, 6, 0.35);
+        const btnR2Pressed = isBtnPressed(pad, 7, 0.35);
+        const btnSelect = justPressed(pad, 8);
+        const btnStart = justPressed(pad, 9);
+        const btnL3 = justPressed(pad, 10);
+        const btnR3 = justPressed(pad, 11);
+
+        // หากหน้าต่างตั้งค่าเริ่มต้นหรือแชทเปิดอยู่ หยุดยิงค้างและไม่สั่งเดิน
+        if (isFirstTimeSetupOpen() || isChatFormOpen() || currentMode === "chat") {
+            stopGamepadFire();
+            gpState.rafId = requestAnimationFrame(pollLoop);
+            return;
+        }
+
+        // 1. กรณีกำลังเปิดเมนู (Menu Mode)
+        if (currentMode === "menu") {
+            stopGamepadFire();
+            if ((dpadUp || ly < -0.5) && now - gpState.lastMenuNavTs >= 210) {
+                gpState.lastMenuNavTs = now;
+                ensureAudioContext();
+                sendSyntheticMenuKey("ArrowUp");
+            } else if ((dpadDown || ly > 0.5) && now - gpState.lastMenuNavTs >= 210) {
+                gpState.lastMenuNavTs = now;
+                ensureAudioContext();
+                sendSyntheticMenuKey("ArrowDown");
+            }
+            if (btnA) {
+                ensureAudioContext();
+                sendSyntheticMenuKey("Enter");
+            } else if (btnB || btnStart) {
+                ensureAudioContext();
+                sendSyntheticMenuKey("Escape");
+            }
+            gpState.rafId = requestAnimationFrame(pollLoop);
+            return;
+        }
+
+        // 2. กรณีอยู่ในโหมดผู้ชม (Spectator Mode)
+        if (playerState && playerState.is_spectator) {
+            stopGamepadFire();
+            let pdx = 0, pdy = 0;
+            if (dpadUp || ly < -0.42) pdy = 1;
+            else if (dpadDown || ly > 0.42) pdy = -1;
+            if (dpadLeft || lx < -0.42) pdx = -1;
+            else if (dpadRight || lx > 0.42) pdx = 1;
+            if ((pdx !== 0 || pdy !== 0) && now - gpState.lastMoveTs >= 170) {
+                gpState.lastMoveTs = now;
+                ensureAudioContext();
+                if (typeof window.spectatorPanMove === "function") window.spectatorPanMove(pdx, pdy);
+            }
+            if ((rx < -0.55 || btnL1) && now - gpState.lastTurnTs >= 240) {
+                gpState.lastTurnTs = now;
+                if (typeof window.spectatorTurnView === "function") window.spectatorTurnView(-90);
+            } else if ((rx > 0.55 || btnR1Just) && now - gpState.lastTurnTs >= 240) {
+                gpState.lastTurnTs = now;
+                if (typeof window.spectatorTurnView === "function") window.spectatorTurnView(90);
+            }
+            if (btnA && typeof window.spectatorJumpToLastAction === "function") window.spectatorJumpToLastAction();
+            if (btnY && typeof window.spectatorCycleCameraView === "function") window.spectatorCycleCameraView();
+            if (btnX && typeof window.toggleSpectatorCasterMute === "function") window.toggleSpectatorCasterMute();
+            if (btnStart && typeof window.openSpectatorMenu === "function") window.openSpectatorMenu();
+            gpState.rafId = requestAnimationFrame(pollLoop);
+            return;
+        }
+
+        // 3. โหมดเล่นจริง (Gameplay Mode)
+        // 3.1 การเดิน (Left Stick / D-Pad)
+        let moveDir = null;
+        if (dpadUp) moveDir = "forward";
+        else if (dpadDown) moveDir = "backward";
+        else if (dpadLeft) moveDir = "strafe_left";
+        else if (dpadRight) moveDir = "strafe_right";
+        else if (Math.abs(lx) > 0.38 || Math.abs(ly) > 0.38) {
+            if (Math.abs(ly) >= Math.abs(lx)) {
+                moveDir = ly < 0 ? "forward" : "backward";
+            } else {
+                moveDir = lx < 0 ? "strafe_left" : "strafe_right";
+            }
+        }
+        if (moveDir && now - gpState.lastMoveTs >= 210) {
+            gpState.lastMoveTs = now;
+            blindAct(moveDir);
+        }
+
+        // 3.2 การหันมุมมอง (Right Stick X)
+        if (Math.abs(rx) > 0.55 && now - gpState.lastTurnTs >= 260) {
+            gpState.lastTurnTs = now;
+            blindAct(rx < 0 ? "turn_left" : "turn_right");
+        }
+
+        // 3.3 การยิงแบบกดค้างได้ (R2 หรือ R1)
+        const wantFire = btnR2Pressed || btnR1Pressed;
+        if (wantFire) {
+            if (!gpState.fireHeld) {
+                ensureAudioContext();
+                if (isAnyRoundLocked()) {
+                    notifyRoundLockout();
+                } else {
+                    gpState.fireHeld = true;
+                    spaceHeld = true;
+                    triggerFire(false);
+                    startAutoFireLoop();
+                }
+            }
+        } else if (gpState.fireHeld) {
+            stopGamepadFire();
+        }
+
+        // 3.4 ปุ่มคำสั่งยุทธวิธี (Edge-triggered)
+        if (btnA) blindAct("smart_action");
+        if (btnB) blindAct("blood_bag");
+        if (btnX) blindAct("reload");
+        if (btnY) cycleOccupiedWeaponSlot(1);
+        if (btnL1) cycleOccupiedWeaponSlot(-1);
+        if (btnL2) blindAct("check_dist");
+        if (btnSelect) blindQuickCycleTrack("player");
+        if (btnStart && typeof window.openOperationsMainMenu === "function") window.openOperationsMainMenu();
+        if (btnL3) blindQuickCycleTrack("item");
+        if (btnR3 && typeof handleKeyBAction === "function") handleKeyBAction();
+
+        gpState.rafId = requestAnimationFrame(pollLoop);
+    };
+
+    const startPolling = (announceConnect = false) => {
+        const pad = getActivePad();
+        if (!pad) return;
+        updateBadge(true);
+        if (announceConnect) {
+            ensureAudioContext();
+            announceToPlayer("เชื่อมต่อจอยเกมแล้ว! ก้านซ้ายเดิน, ก้านขวาหัน, R2 ยิง, X รีโหลด, B ถุงเลือด, A โต้ตอบ/Enter, Y สลับอาวุธ", false);
+        }
+        if (!gpState.rafId) {
+            gpState.rafId = requestAnimationFrame(pollLoop);
+        }
+    };
+
+    window.addEventListener("gamepadconnected", () => {
+        gpState.connectedCount += 1;
+        startPolling(true);
+    });
+    window.addEventListener("gamepaddisconnected", () => {
+        if (!getActivePad()) {
+            stopGamepadFire();
+            updateBadge(false);
+            announceToPlayer("ตัดการเชื่อมต่อจอยเกมแล้ว", false);
+        }
+    });
+
+    // กรณีต่อจอยเกมค้างไว้ก่อนเปิดหน้าเว็บ ให้เริ่มทำงานทันที
+    if (getActivePad()) {
+        startPolling(false);
+    }
+}
+
 window.addEventListener("DOMContentLoaded", async () => {
     initMobileTouchSystems();
+    initGamepadController();
     initFirstTimeSetupModal();
 
     const handledGoogleReturn = handleGoogleAuthReturnParams();

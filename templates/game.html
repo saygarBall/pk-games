@@ -291,192 +291,177 @@
 
         <!-- =========================================================
              1. โหมดคนตาบอดสำหรับโทรศัพท์ (#blind-mobile-panel)
-                ออกแบบให้คนตาบอดใช้งานง่ายที่สุด ไม่ชนกันในแนวตั้ง
+                - โซนบน: แป้นพิมพ์บลูทูธ, เรดาร์เสียง/แทรค, อาวุธ 6 สลอท, วิทยุ/แชท และเมนูต่างๆ จัดเป็นหมวดหมู่ชัดเจน
+                - โซนล่างตรึงติดขอบจอ:
+                  * ซ้ายล่าง: ปุ่มรีโหลด (ด้านบน) + ปุ่มยิงขนาดใหญ่ (ซ้ายล่างสุด)
+                  * ขวาล่าง: แถวบน Enter ขนาดใหญ่ (ครอบคลุมเหนือ หันซ้าย-เดินหน้า-หันขวา),
+                              แถวกลาง หันซ้าย | เดินหน้า | หันขวา,
+                              แถวล่าง เดินซ้าย | ถอยหลัง | เดินขวา
              ========================================================= -->
         <div id="blind-mobile-panel" role="region" aria-label="แผงควบคุมยุทธวิธีสำหรับคนตาบอดบนโทรศัพท์" style="display:none;">
-            <!-- ช่องควบคุมด้วยแป้นพิมพ์บลูทูธ (แก้ปัญหา VoiceOver QuickNav / TalkBack แย่งปุ่มลูกศรและตัวอักษร) -->
-            <div class="blind-bt-kbd-bar" role="group" aria-label="การควบคุมด้วยแป้นพิมพ์บลูทูธและเสียงอ่าน">
-                <input type="text" id="blind-bt-kbd-input" class="blind-bt-kbd-input"
-                       inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-                       aria-label="ช่องควบคุมด้วยแป้นพิมพ์บลูทูธ แตะสองครั้งที่นี่เพื่อเปิดการควบคุมด้วยแป้นพิมพ์ กดลูกศรเดิน กด Q E หันตัว กด Space ยิง กด Enter เปิดเมนู"
-                       placeholder="⌨ แตะที่นี่เพื่อใช้แป้นพิมพ์บลูทูธ (ลูกศรเดิน / Space ยิง / Enter เมนู)">
-                <button type="button" id="blind-tts-toggle-btn" class="blind-submode-btn" onclick="toggleBlindBuiltInTTS()"
-                        aria-label="เปิดหรือปิดเสียงพูดอ่านในตัวภาษาไทย สำหรับกรณี Screen Reader บนโทรศัพท์ไม่อ่าน กด Shift บวก S">
-                    🔊 เสียงอ่านในตัว (TTS): ปิดอยู่ (แตะเปิดหาก Screen Reader ไม่อ่าน)
-                </button>
-            </div>
-            <div class="blind-top-bar">
-                <button type="button" id="blind-toggle-gesture-btn" class="blind-submode-btn" onclick="toggleBlindGesturePad()" aria-label="เปิดหรือปิดแผ่นสัมผัสปัดนิ้วสั่งการมือเดียว">
-                     เปิดแผ่นสัมผัสปัดนิ้วมือเดียว (ปัดเดิน / แตะยิง / แตะคู่เช็คระยะ)
-                </button>
-            </div>
-
-            <!-- แผ่นสัมผัสปัดนิ้วสั่งการมือเดียว (เปิด/ปิดได้) -->
-            <div id="blind-gesture-pad" role="application" tabindex="0" aria-label="แผ่นสัมผัสปัดนิ้วสั่งการ: ปัดขึ้นเดินหน้า ปัดลงถอยหลัง ปัดซ้ายหันซ้าย ปัดขวาหันขวา แตะ 1 ครั้งยิงอาวุธ แตะ 2 ครั้งเช็คระยะเป้าหมาย แตะค้างเติมกระสุน" style="display:none;">
-                <div class="blind-gesture-title"> พื้นที่ปัดนิ้วสั่งการด่วน (One-Hand Touchpad)</div>
-                <div class="blind-gesture-desc">
-                    • <b>ปัดขึ้น / ลง:</b> เดินหน้า / ถอยหลัง 1 ก้าว<br>
-                    • <b>ปัดซ้าย / ขวา:</b> หันซ้าย / หันขวา 90°<br>
-                    • <b>แตะ 1 ครั้ง:</b> ยิงอาวุธ | <b>แตะ 2 ครั้งติดกัน:</b> เช็คระยะ (D)<br>
-                    • <b>แตะค้าง:</b> เติมกระสุน (R)
+            <!-- โซนบน: ฟังก์ชันเสริม เรดาร์ อาวุธ วิทยุ และเมนู -->
+            <div class="blind-upper-zone">
+                <!-- ช่องควบคุมด้วยแป้นพิมพ์บลูทูธ (แก้ปัญหา VoiceOver QuickNav / TalkBack แย่งปุ่มลูกศรและตัวอักษร) -->
+                <div class="blind-bt-kbd-bar" role="group" aria-label="การควบคุมด้วยแป้นพิมพ์บลูทูธและเสียงอ่าน">
+                    <input type="text" id="blind-bt-kbd-input" class="blind-bt-kbd-input"
+                           inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                           aria-label="ช่องควบคุมด้วยแป้นพิมพ์บลูทูธ แตะสองครั้งที่นี่เพื่อเปิดการควบคุมด้วยแป้นพิมพ์ กดลูกศรเดิน กด Q E หันตัว กด Space ยิง กด Enter เปิดเมนู"
+                           placeholder="⌨ แตะที่นี่เพื่อใช้แป้นพิมพ์บลูทูธ (ลูกศรเดิน / Space ยิง / Enter เมนู)">
+                    <div class="blind-grid-2">
+                        <button type="button" id="blind-tts-toggle-btn" class="blind-submode-btn" onclick="toggleBlindBuiltInTTS()"
+                                aria-label="เปิดหรือปิดเสียงพูดอ่านในตัวภาษาไทย สำหรับกรณี Screen Reader บนโทรศัพท์ไม่อ่าน กด Shift บวก S">
+                            🔊 เสียงอ่านในตัว (TTS): ปิดอยู่
+                        </button>
+                        <button type="button" id="blind-toggle-gesture-btn" class="blind-submode-btn" onclick="toggleBlindGesturePad()" aria-label="เปิดหรือปิดแผ่นสัมผัสปัดนิ้วสั่งการมือเดียว">
+                            ✋ แผ่นปัดนิ้วมือเดียว
+                        </button>
+                    </div>
                 </div>
-                <div id="blind-gesture-feedback" aria-hidden="true">แตะหรือปัดนิ้วในกรอบนี้ได้เลย</div>
-            </div>
 
-            <!-- หมวดที่ 1: เรดาร์เสียงและแทรคเป้าหมายด่วน -->
-            <div class="blind-section" role="group" aria-label="ระบบเรดาร์เสียงและแทรคเป้าหมายด่วน">
-                <div class="blind-section-label" aria-hidden="true"> 1. เรดาร์เสียง &amp; แทรคเป้าหมายด่วน</div>
-                <button type="button" class="blind-btn blind-btn-gold blind-btn-hero" onclick="blindAct('check_dist')" aria-label="เช็คระยะและทิศทางเป้าหมายที่แทรคอยู่ ปุ่ม D">
-                     เช็คระยะเป้าหมาย (D)
-                </button>
-                <div class="blind-grid-3">
-                    <button type="button" class="blind-btn blind-btn-cyan" onclick="blindQuickCycleTrack('player')" aria-label="แทรคคนใกล้สุดถัดไป ทั้งศัตรูและเพื่อนร่วมทีม">
-                         แทรคคน
+                <!-- แผ่นสัมผัสปัดนิ้วสั่งการมือเดียว (เปิด/ปิดได้) -->
+                <div id="blind-gesture-pad" role="application" tabindex="0" aria-label="แผ่นสัมผัสปัดนิ้วสั่งการ: ปัดขึ้นเดินหน้า ปัดลงถอยหลัง ปัดซ้ายหันซ้าย ปัดขวาหันขวา แตะ 1 ครั้งยิงอาวุธ แตะ 2 ครั้งเช็คระยะเป้าหมาย แตะค้างเติมกระสุน" style="display:none;">
+                    <div class="blind-gesture-title">พื้นที่ปัดนิ้วสั่งการด่วน (One-Hand Touchpad)</div>
+                    <div class="blind-gesture-desc">
+                        • <b>ปัดขึ้น / ลง:</b> เดินหน้า / ถอยหลัง 1 ก้าว<br>
+                        • <b>ปัดซ้าย / ขวา:</b> หันซ้าย / หันขวา 90°<br>
+                        • <b>แตะ 1 ครั้ง:</b> ยิงอาวุธ | <b>แตะ 2 ครั้งติดกัน:</b> เช็คระยะ (D)<br>
+                        • <b>แตะค้าง:</b> เติมกระสุน (R)
+                    </div>
+                    <div id="blind-gesture-feedback" aria-hidden="true">แตะหรือปัดนิ้วในกรอบนี้ได้เลย</div>
+                </div>
+
+                <!-- หมวดที่ 1: เรดาร์เสียงและแทรคเป้าหมาย -->
+                <div class="blind-section" role="group" aria-label="ระบบเรดาร์เสียงและแทรคเป้าหมายด่วน">
+                    <div class="blind-section-label" aria-hidden="true">1. เรดาร์เสียง &amp; แทรคเป้าหมาย</div>
+                    <button type="button" class="blind-btn blind-btn-gold blind-btn-hero" onclick="blindAct('check_dist')" aria-label="เช็คระยะและทิศทางเป้าหมายที่แทรคอยู่ ปุ่ม D">
+                        📡 เช็คระยะเป้าหมาย (D)
                     </button>
-                    <button type="button" class="blind-btn blind-btn-cyan" onclick="blindQuickCycleTrack('item')" aria-label="แทรคอาวุธหรือกระสุนบนพื้นที่ใกล้สุดถัดไป">
-                         แทรคของ
+                    <div class="blind-grid-3">
+                        <button type="button" class="blind-btn blind-btn-cyan" onclick="blindQuickCycleTrack('player')" aria-label="แทรคคนใกล้สุดถัดไป ทั้งศัตรูและเพื่อนร่วมทีม">
+                            แทรคคน
+                        </button>
+                        <button type="button" class="blind-btn blind-btn-cyan" onclick="blindQuickCycleTrack('item')" aria-label="แทรคอาวุธหรือกระสุนบนพื้นที่ใกล้สุดถัดไป">
+                            แทรคของ
+                        </button>
+                        <button type="button" class="blind-btn blind-btn-cyan" onclick="blindQuickCycleTrack('location')" aria-label="แทรคสถานที่สำคัญถัดไป">
+                            แทรคจุด
+                        </button>
+                    </div>
+                    <div class="blind-grid-3" style="margin-top:6px;">
+                        <button type="button" class="blind-btn" onclick="openTrackPlayersMenu()" aria-label="เปิดเมนูรายชื่อคนทั้งหมดเพื่อเลือกแทรค ปุ่ม P">
+                            เมนูคน (P)
+                        </button>
+                        <button type="button" class="blind-btn" onclick="openTrackItemsMenu()" aria-label="เปิดเมนูรายการไอเทมบนพื้นทั้งหมด ปุ่ม I">
+                            เมนูของ (I)
+                        </button>
+                        <button type="button" class="blind-btn" onclick="openTrackLocationsMenu()" aria-label="เปิดเมนูสถานที่สำคัญทั้งหมด ปุ่ม V">
+                            สถานที่ (V)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- หมวดที่ 2: อาวุธ 6 สลอท ถุงเลือด เก็บของ และคำสั่งทีม -->
+                <div class="blind-section" role="group" aria-label="การจัดการอาวุธ ไอเทม ถุงเลือด และคำสั่งทีม">
+                    <div class="blind-section-label" aria-hidden="true">2. อาวุธ 6 สลอท &amp; ไอเทมยุทธวิธี</div>
+                    <div class="blind-grid-4">
+                        <button type="button" class="blind-btn blind-btn-rose" onclick="blindAct('blood_bag')" aria-label="ใช้ถุงเลือดเติมพลังชีวิต 200 ถึง 400 หน่วย ปุ่ม M">
+                            💉 ถุงเลือด (M)
+                        </button>
+                        <button type="button" class="blind-btn blind-btn-purple" onclick="blindAct('pickup')" aria-label="เก็บอาวุธหรือแม็กกาซีนบนพื้น ปุ่ม F">
+                            📦 เก็บของ (F)
+                        </button>
+                        <button type="button" class="blind-btn blind-btn-gold" onclick="handleKeyBAction()" aria-label="คำสั่งด่วนยุทธวิธี หรือจัดการบอท 4 ต่อ 4 ปุ่ม B">
+                            🎖 สั่งทีม (B)
+                        </button>
+                        <button type="button" class="blind-btn blind-btn-danger" onclick="blindAct('drop')" aria-label="ทิ้งอาวุธในมือลงพื้น ปุ่ม Delete">
+                            🗑 ทิ้งปืน
+                        </button>
+                    </div>
+                    <div class="blind-slot-grid" role="group" aria-label="เลือกสล็อตอาวุธ 1 ถึง 6">
+                        <button type="button" id="blind-slot-1" class="blind-btn blind-slot-btn active" onclick="blindSelectSlot('1')" aria-label="สล็อตอาวุธ 1 มีดจู่โจม">1: มีด</button>
+                        <button type="button" id="blind-slot-2" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('2')" aria-label="สล็อตอาวุธ 2 ปืนพก">2: ปืนพก</button>
+                        <button type="button" id="blind-slot-3" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('3')" aria-label="สล็อตอาวุธ 3">3: ว่าง</button>
+                        <button type="button" id="blind-slot-4" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('4')" aria-label="สล็อตอาวุธ 4">4: ว่าง</button>
+                        <button type="button" id="blind-slot-5" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('5')" aria-label="สล็อตอาวุธ 5">5: ว่าง</button>
+                        <button type="button" id="blind-slot-6" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('6')" aria-label="สล็อตอาวุธ 6">6: ว่าง</button>
+                    </div>
+                </div>
+
+                <!-- หมวดที่ 3: วิทยุสื่อสารเสียงสด & ข้อความทีม -->
+                <div class="blind-section" role="group" aria-label="วิทยุสื่อสารทีมและอ่านข้อความย้อนหลัง">
+                    <div class="blind-section-label" aria-hidden="true">3. วิทยุสื่อสาร &amp; ข้อความทีม</div>
+                    <div class="blind-grid-2">
+                        <button type="button" id="blind-ptt-hold-btn" class="blind-btn blind-btn-mic" aria-label="กดค้างเพื่อพูดวิทยุสื่อสารสดให้เพื่อนได้ยิน">
+                            🎙 กดค้างพูดไมค์
+                        </button>
+                        <button type="button" id="blind-ptt-latch-btn" class="blind-btn blind-btn-mic-latch" onclick="toggleBlindMicLatch()" aria-label="แตะเพื่อเปิดหรือปิดไมค์ค้าง สำหรับผู้ใช้โปรแกรมอ่านหน้าจอ TalkBack หรือ VoiceOver">
+                            แตะเปิดไมค์ค้าง: ปิด
+                        </button>
+                    </div>
+                    <button type="button" id="blind-voice-ch-btn" class="blind-btn" style="margin-top:6px; width:100%;" onclick="if(window.cycleVoiceChannel) window.cycleVoiceChannel();" aria-label="สลับช่องพูดไมค์ ทีม หรือ พื้นที่ 3 มิติ ปุ่ม Shift บวก G">
+                        <span id="blind-voice-ch-label">📢 ทีม</span> (แตะสลับช่องพูดไมค์)
                     </button>
-                    <button type="button" class="blind-btn blind-btn-cyan" onclick="blindQuickCycleTrack('location')" aria-label="แทรคสถานที่สำคัญถัดไป">
-                         แทรคจุด
+                    <div class="blind-grid-4" style="margin-top:6px;">
+                        <button type="button" class="blind-btn" onclick="blindAct('chat_prev')" aria-label="อ่านข้อความก่อนหน้า ปุ่มลูกน้ำ">⏪ ก่อนหน้า</button>
+                        <button type="button" class="blind-btn" onclick="blindAct('chat_next')" aria-label="อ่านข้อความถัดไป ปุ่มจุด">⏩ ถัดไป</button>
+                        <button type="button" class="blind-btn" onclick="blindAct('chat_latest')" aria-label="อ่านข้อความล่าสุด">⏭ ล่าสุด</button>
+                        <button type="button" class="blind-btn blind-btn-cyan" onclick="openChatForm()" aria-label="เปิดช่องพิมพ์ข้อความส่งเข้าทีม">💬 พิมพ์แชท</button>
+                    </div>
+                </div>
+
+                <!-- หมวดที่ 4: เช็คสถานะ & เมนูศูนย์บัญชาการ -->
+                <div class="blind-section" role="group" aria-label="เช็คสถานะทหารและเมนูยุทธการ">
+                    <div class="blind-section-label" aria-hidden="true">4. เช็คสถานะ &amp; เมนูปฏิบัติการ</div>
+                    <div class="blind-grid-4">
+                        <button type="button" class="blind-btn" onclick="blindAct('coords')" aria-label="เช็คพิกัดและทิศทางปัจจุบัน ปุ่ม C">พิกัด (C)</button>
+                        <button type="button" class="blind-btn" onclick="blindAct('hp')" aria-label="เช็คพลังชีวิต HP ปุ่ม H">เลือด (H)</button>
+                        <button type="button" class="blind-btn" onclick="blindAct('chamber')" aria-label="เช็คกระสุนในรังเพลิง ปุ่ม Z">รังเพลิง (Z)</button>
+                        <button type="button" class="blind-btn" onclick="blindAct('mag')" aria-label="เช็คแม็กกาซีนสำรอง ปุ่ม A">แม็ก (A)</button>
+                    </div>
+                    <div class="blind-grid-2" style="margin-top:6px;">
+                        <button type="button" class="blind-btn blind-btn-turn" onclick="blindAct('face_north')" aria-label="หันหน้าไปทางทิศเหนือ">🧭 หันเหนือ</button>
+                        <button type="button" class="blind-btn blind-btn-turn" onclick="blindAct('turn_back')" aria-label="กลับหลังหัน 180 องศา">🔄 หันหลัง</button>
+                    </div>
+                    <button type="button" class="blind-btn blind-btn-gold" onclick="if(window.openOperationsMainMenu) window.openOperationsMainMenu();" aria-label="เปิดเมนูออกปฏิบัติการ สร้างทีม หรือดูรายชื่อปฏิบัติการ" style="margin-top:6px; width:100%; font-weight:bold; background:#0284c7; border:1px solid #38bdf8; color:#fff;">
+                        📋 เมนูออกปฏิบัติการ / ดูรายชื่อปฏิบัติการ
                     </button>
                 </div>
             </div>
 
-            <!-- หมวดที่ 2: การเดินและหันทิศทาง + ปุ่มยิงตรงกลาง (ตาราง 3x3 ขนาดใหญ่พิเศษ) -->
-            <div class="blind-section" role="group" aria-label="ปุ่มเดินและหันทิศทาง">
-                <div class="blind-section-label" aria-hidden="true"> 2. เคลื่อนที่ &amp; ยิงปะทะ</div>
-                <div class="blind-dpad-grid">
-                    <button type="button" class="blind-btn blind-btn-turn" onclick="blindAct('turn_left')" aria-label="หันซ้าย 90 องศา">
+            <!-- โซนล่างตรึงติดขอบจอ: ซ้ายล่าง (รีโหลดบน + ยิงใหญ่ล่างสุด) | ขวาล่าง (Enter ใหญ่บนสุด + หัน/เดิน 2 แถว) -->
+            <div class="blind-bottom-dock" role="region" aria-label="แผงควบคุมการรบและเคลื่อนที่หลักด้านล่างหน้าจอ">
+                <!-- ซ้ายล่าง: เติมกระสุนอยู่บน ปุ่มยิงขนาดใหญ่อยู่ซ้ายล่างสุด -->
+                <div class="blind-bottom-left" role="group" aria-label="ปุ่มเติมกระสุนและปุ่มยิงอาวุธด้านซ้ายล่าง">
+                    <button type="button" id="blind-reload-btn" class="blind-btn blind-btn-amber blind-dock-reload" onclick="blindAct('reload')" aria-label="ใส่ลูกกระสุน เติมกระสุนปืน ปุ่ม R">
+                        🔄 ใส่กระสุน (R)
+                    </button>
+                    <button type="button" id="blind-fire-btn" class="blind-btn blind-btn-fire blind-dock-fire" aria-label="ยิงอาวุธ ปุ่มใหญ่ซ้ายล่างสุด แตะเพื่อยิง หรือกดค้างเพื่อยิงรัว">
+                        🔥 ยิงอาวุธ
+                    </button>
+                </div>
+
+                <!-- ขวาล่าง: แถวบน Enter ปุ่มใหญ่ยาว | แถวกลาง หันซ้าย-เดินหน้า-หันขวา | แถวล่าง เดินซ้าย-ถอยหลัง-เดินขวา -->
+                <div class="blind-bottom-right" role="group" aria-label="ปุ่ม Enter และปุ่มเดินกับหันทิศทางด้านขวาล่าง">
+                    <button type="button" id="blind-enter-btn" class="blind-btn blind-btn-emerald blind-dock-enter" onclick="blindAct('smart_action')" aria-label="ปุ่ม Enter ขนาดใหญ่ ชุบชีวิตเพื่อน เก็บไอเทมบนพื้น หรือเปิดเมนูออกปฏิบัติการ">
+                        ⏎ Enter (โต้ตอบ / เก็บ / ชุบ / เมนู)
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-turn blind-dock-pad" onclick="blindAct('turn_left')" aria-label="หันซ้าย 90 องศา">
                         ↶ หันซ้าย
                     </button>
-                    <button type="button" class="blind-btn blind-btn-move" data-hold-move="forward" onclick="blindAct('forward')" aria-label="เดินหน้า 1 ก้าว">
+                    <button type="button" class="blind-btn blind-btn-move blind-dock-pad" data-hold-move="forward" onclick="blindAct('forward')" aria-label="เดินหน้า 1 ก้าว">
                         ⬆ เดินหน้า
                     </button>
-                    <button type="button" class="blind-btn blind-btn-turn" onclick="blindAct('turn_right')" aria-label="หันขวา 90 องศา">
+                    <button type="button" class="blind-btn blind-btn-turn blind-dock-pad" onclick="blindAct('turn_right')" aria-label="หันขวา 90 องศา">
                         ↷ หันขวา
                     </button>
-
-                    <button type="button" class="blind-btn blind-btn-move" data-hold-move="strafe_left" onclick="blindAct('strafe_left')" aria-label="ก้าวหลบซ้าย 1 ก้าว">
-                        ⬅ ก้าวซ้าย
+                    <button type="button" class="blind-btn blind-btn-move blind-dock-pad" data-hold-move="strafe_left" onclick="blindAct('strafe_left')" aria-label="เดินซ้าย 1 ก้าว">
+                        ⬅ เดินซ้าย
                     </button>
-                    <button type="button" id="blind-fire-btn" class="blind-btn blind-btn-fire" aria-label="ยิงอาวุธ แตะเพื่อยิง หรือกดค้างเพื่อยิงรัว">
-                         ยิงอาวุธ
-                    </button>
-                    <button type="button" class="blind-btn blind-btn-move" data-hold-move="strafe_right" onclick="blindAct('strafe_right')" aria-label="ก้าวหลบขวา 1 ก้าว">
-                         ก้าวขวา
-                    </button>
-
-                    <button type="button" class="blind-btn blind-btn-turn" onclick="blindAct('face_north')" aria-label="หันหน้าไปทางทิศเหนือ">
-                         หันเหนือ
-                    </button>
-                    <button type="button" class="blind-btn blind-btn-move" data-hold-move="backward" onclick="blindAct('backward')" aria-label="ถอยหลัง 1 ก้าว">
+                    <button type="button" class="blind-btn blind-btn-move blind-dock-pad" data-hold-move="backward" onclick="blindAct('backward')" aria-label="ถอยหลัง 1 ก้าว">
                         ⬇ ถอยหลัง
                     </button>
-                    <button type="button" class="blind-btn blind-btn-turn" onclick="blindAct('turn_back')" aria-label="กลับหลังหัน 180 องศา">
-                         หันหลัง
-                    </button>
-                </div>
-            </div>
-
-            <!-- หมวดที่ 3: การรบ เติมกระสุน เก็บของ ชุบชีวิต และสลับอาวุธ 1-6 -->
-            <div class="blind-section" role="group" aria-label="การจัดการอาวุธ เก็บของ และชุบชีวิตเพื่อน">
-                <div class="blind-section-label" aria-hidden="true"> 3. อาวุธ เก็บของ &amp; ชุบชีวิตเพื่อน</div>
-                <div class="blind-grid-4">
-                    <button type="button" class="blind-btn blind-btn-amber" onclick="blindAct('reload')" aria-label="บรรจุกระสุนใส่ปืน ปุ่ม R">
-                         รีโหลด (R)
-                    </button>
-                    <button type="button" class="blind-btn blind-btn-rose" onclick="blindAct('blood_bag')" aria-label="ใช้ถุงเลือดเติมพลังชีวิต 200 ถึง 400 หน่วย ปุ่ม M">
-                         ถุงเลือด (M)
-                    </button>
-                    <button type="button" class="blind-btn blind-btn-emerald" onclick="blindAct('smart_action')" aria-label="ปุ่มแอ็กชันอัจฉริยะ ชุบชีวิตเพื่อน เก็บไอเทมบนพื้น หรือเปิดเมนูออกปฏิบัติการ">
-                         ชุบ/โต้ตอบ
-                    </button>
-                    <button type="button" class="blind-btn blind-btn-purple" onclick="blindAct('pickup')" aria-label="เก็บอาวุธหรือแม็กกาซีนบนพื้น ปุ่ม F">
-                         เก็บของ (F)
-                    </button>
-                </div>
-
-                <!-- สล็อตอาวุธ 1 ถึง 6 -->
-                <div class="blind-slot-grid" role="group" aria-label="เลือกสล็อตอาวุธ 1 ถึง 6">
-                    <button type="button" id="blind-slot-1" class="blind-btn blind-slot-btn active" onclick="blindSelectSlot('1')" aria-label="สล็อตอาวุธ 1 มีดจู่โจม">1: มีด</button>
-                    <button type="button" id="blind-slot-2" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('2')" aria-label="สล็อตอาวุธ 2 ปืนพก">2: ปืนพก</button>
-                    <button type="button" id="blind-slot-3" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('3')" aria-label="สล็อตอาวุธ 3">3: ว่าง</button>
-                    <button type="button" id="blind-slot-4" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('4')" aria-label="สล็อตอาวุธ 4">4: ว่าง</button>
-                    <button type="button" id="blind-slot-5" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('5')" aria-label="สล็อตอาวุธ 5">5: ว่าง</button>
-                    <button type="button" id="blind-slot-6" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('6')" aria-label="สล็อตอาวุธ 6">6: ว่าง</button>
-                </div>
-            </div>
-
-            <!-- หมวดที่ 4: วิทยุสื่อสารทีม (Voice Chat & ข้อความ) -->
-            <div class="blind-section" role="group" aria-label="วิทยุสื่อสารทีมและอ่านข้อความย้อนหลัง">
-                <div class="blind-section-label" aria-hidden="true"> 4. วิทยุสื่อสารเสียงสด &amp; ข้อความทีม</div>
-                <div class="blind-grid-2">
-                    <button type="button" id="blind-ptt-hold-btn" class="blind-btn blind-btn-mic" aria-label="กดค้างเพื่อพูดวิทยุสื่อสารสดให้เพื่อนได้ยิน">
-                         กดค้างพูดไมค์สด
-                    </button>
-                    <button type="button" id="blind-ptt-latch-btn" class="blind-btn blind-btn-mic-latch" onclick="toggleBlindMicLatch()" aria-label="แตะเพื่อเปิดหรือปิดไมค์ค้าง สำหรับผู้ใช้โปรแกรมอ่านหน้าจอ TalkBack หรือ VoiceOver">
-                         แตะเปิดไมค์ค้าง: ปิด
-                    </button>
-                </div>
-                <button type="button" id="blind-voice-ch-btn" class="blind-btn" style="margin-top:8px;" onclick="if(window.cycleVoiceChannel) window.cycleVoiceChannel();" aria-label="สลับช่องพูดไมค์ ทีม หรือ พื้นที่ 3 มิติ ปุ่ม Shift บวก G">
-                    <span id="blind-voice-ch-label">📢 ทีม</span> (แตะสลับช่องพูดไมค์)
-                </button>
-                <div class="blind-grid-4" style="margin-top:8px;">
-                    <button type="button" class="blind-btn" onclick="blindAct('chat_prev')" aria-label="อ่านข้อความก่อนหน้า ปุ่มลูกน้ำ">
-                        ⏪ ก่อนหน้า
-                    </button>
-                    <button type="button" class="blind-btn" onclick="blindAct('chat_next')" aria-label="อ่านข้อความถัดไป ปุ่มจุด">
-                        ⏩ ถัดไป
-                    </button>
-                    <button type="button" class="blind-btn" onclick="blindAct('chat_latest')" aria-label="อ่านข้อความล่าสุด">
-                        ⏭ ล่าสุด
-                    </button>
-                    <button type="button" class="blind-btn blind-btn-cyan" onclick="openChatForm()" aria-label="เปิดช่องพิมพ์ข้อความส่งเข้าทีม">
-                         พิมพ์แชท
-                    </button>
-                </div>
-            </div>
-
-            <!-- หมวดที่ 5: เช็คสถานะพิกัด เลือด กระสุน และเปิดเมนูเต็ม -->
-            <div class="blind-section" role="group" aria-label="เช็คสถานะทหารและเมนูยุทธการ">
-                <div class="blind-section-label" aria-hidden="true"> 5. เช็คสถานะ &amp; เมนูเต็ม</div>
-                <div class="blind-grid-4">
-                    <button type="button" class="blind-btn" onclick="blindAct('coords')" aria-label="เช็คพิกัดและทิศทางปัจจุบัน ปุ่ม C">
-                         พิกัด (C)
-                    </button>
-                    <button type="button" class="blind-btn" onclick="blindAct('hp')" aria-label="เช็คพลังชีวิต HP ปุ่ม H">
-                         เลือด (H)
-                    </button>
-                    <button type="button" class="blind-btn" onclick="blindAct('chamber')" aria-label="เช็คกระสุนในรังเพลิง ปุ่ม Z">
-                         รังเพลิง (Z)
-                    </button>
-                    <button type="button" class="blind-btn" onclick="blindAct('mag')" aria-label="เช็คแม็กกาซีนสำรอง ปุ่ม A">
-                         แม็ก (A)
-                    </button>
-                </div>
-                <div class="blind-grid-3" style="margin-top:8px;">
-                    <button type="button" class="blind-btn" onclick="openTrackPlayersMenu()" aria-label="เปิดเมนูรายชื่อคนทั้งหมดเพื่อเลือกแทรค ปุ่ม P">
-                         เมนูคน (P)
-                    </button>
-                    <button type="button" class="blind-btn" onclick="openTrackItemsMenu()" aria-label="เปิดเมนูรายการไอเทมบนพื้นทั้งหมด ปุ่ม I">
-                         เมนูของ (I)
-                    </button>
-                    <button type="button" class="blind-btn" onclick="openTrackLocationsMenu()" aria-label="เปิดเมนูสถานที่สำคัญทั้งหมด ปุ่ม V">
-                         สถานที่ (V)
-                    </button>
-                </div>
-                <div class="blind-grid-3" style="margin-top:8px;">
-                    <button type="button" class="blind-btn blind-btn-gold" onclick="if(window.openOperationsMainMenu) window.openOperationsMainMenu();" aria-label="เปิดเมนูออกปฏิบัติการ สร้างทีม หรือดูรายชื่อทีม ปุ่ม Enter" style="grid-column: span 3; font-weight: bold; background: #0284c7; border: 1px solid #38bdf8; color: #fff;">
-                         เมนูออกปฏิบัติการ / สร้างทีม / ดูรายชื่อทีม (Enter)
-                    </button>
-                    <button type="button" class="blind-btn" onclick="openBotAndTeamMenu()" aria-label="จัดการบอทและทีม 4 ต่อ 4 ปุ่ม B">
-                         บอท 4v4 (B)
-                    </button>
-                    <button type="button" class="blind-btn" onclick="openOperationsMainMenu()" aria-label="เปิดเมนูศูนย์บัญชาการ">
-                         ศูนย์บัญชาการ
-                    </button>
-                    <button type="button" class="blind-btn blind-btn-danger" onclick="blindAct('drop')" aria-label="ทิ้งอาวุธในมือลงพื้น ปุ่ม Delete">
-                         ทิ้งปืนนี้
+                    <button type="button" class="blind-btn blind-btn-move blind-dock-pad" data-hold-move="strafe_right" onclick="blindAct('strafe_right')" aria-label="เดินขวา 1 ก้าว">
+                        ➡ เดินขวา
                     </button>
                 </div>
             </div>
@@ -515,7 +500,14 @@
                         <button type="button" class="sighted-mini-tool-btn" onclick="openBotAndTeamMenu()"> ทีม 4v4</button>
                         <button type="button" id="sighted-mic-btn" class="sighted-mini-tool-btn mic-talk-btn" title="แตะเปิดไมค์ค้าง หรือกดค้างพูด (G)"><span class="mic-label">🎙️ ไมค์</span></button>
                         <button type="button" id="sighted-voice-ch-btn" class="sighted-mini-tool-btn" onclick="if(window.cycleVoiceChannel) window.cycleVoiceChannel();" title="สลับช่องพูดไมค์ (Shift+G)"><span id="sighted-voice-ch-label">📢 ทีม</span></button>
+                        <button type="button" id="sighted-kbd-btn" class="sighted-mini-tool-btn" onclick="if(window.activateSightedBluetoothKeyboard) window.activateSightedBluetoothKeyboard();" title="เปิดโหมดรับแป้นพิมพ์บลูทูธบนมือถือ (ลูกศรเดิน / Space ยิง / Enter เมนู)">⌨️ คีย์บอร์ด</button>
+                        <span id="gamepad-status-badge" class="sighted-mini-tool-btn" style="display:none; background:rgba(16,185,129,0.28); border-color:#34d399; color:#a7f3d0; cursor:default;" title="เชื่อมต่อจอยเกมแล้ว พร้อมบังคับทันที">🎮 จอยพร้อม</span>
                     </div>
+                    <!-- ช่องรับแป้นพิมพ์บลูทูธแบบซ่อนสายตาสำหรับโหมดคนตาดีบนมือถือ (แก้ปัญหา Android IME keyCode=229) -->
+                    <input type="text" id="sighted-bt-kbd-input"
+                           inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                           aria-label="ช่องรับแป้นพิมพ์บลูทูธสำหรับโหมดคนตาดี"
+                           style="position:fixed; left:-9999px; top:-9999px; width:1px; height:1px; opacity:0; pointer-events:none;">
                     <!-- แถบสถานะเพื่อนร่วมทีม 4 นาย (Squad Bar สไตล์ PUBG / RoV — แสดงหลอดเลือด + นับถอยหลังชุบ 60 วินาที) -->
                     <div id="squad-status-panel" class="squad-status-panel" style="display:none;">
                         <div class="squad-panel-header">

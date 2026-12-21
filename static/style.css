@@ -1745,6 +1745,10 @@ input:focus, select:focus, textarea:focus {
 
 /* ---------------------------------------------------
    A. โหมดคนตาบอดสำหรับโทรศัพท์ (#blind-mobile-panel)
+      - โซนบน (.blind-upper-zone): เมนู เรดาร์ อาวุธ 6 สลอท วิทยุ เลื่อนได้เป็นระบบ
+      - โซนล่างตรึงติดขอบจอ (.blind-bottom-dock):
+        * ซ้ายล่าง: ปุ่มใส่กระสุน (บน) + ปุ่มยิงขนาดใหญ่ (ซ้ายล่างสุด)
+        * ขวาล่าง: แถวบน Enter ขนาดใหญ่ครอบคลุม 3 คอลัมน์, แถวกลาง หันซ้าย|เดินหน้า|หันขวา, แถวล่าง เดินซ้าย|ถอยหลัง|เดินขวา
    --------------------------------------------------- */
 #blind-mobile-panel {
     width: 100%;
@@ -1752,6 +1756,98 @@ input:focus, select:focus, textarea:focus {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    padding-bottom: calc(236px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+}
+
+.blind-upper-zone {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.blind-bottom-dock {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 0;
+    width: 100%;
+    max-width: 680px;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: 1.02fr 1.98fr;
+    gap: 8px;
+    padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)) 8px;
+    box-sizing: border-box;
+    background: linear-gradient(180deg, rgba(2, 6, 23, 0.94) 0%, rgba(2, 6, 23, 0.99) 100%);
+    border-top: 2px solid rgba(56, 189, 248, 0.65);
+    box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(8px);
+}
+
+.blind-bottom-left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.blind-dock-reload {
+    min-height: 54px !important;
+    font-size: 15px !important;
+    padding: 8px 6px !important;
+}
+
+.blind-dock-fire {
+    flex: 1 1 auto;
+    min-height: 112px !important;
+    font-size: 20px !important;
+    letter-spacing: 0.4px;
+    border-width: 2.5px !important;
+}
+
+.blind-bottom-right {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto auto auto;
+    gap: 6px;
+}
+
+.blind-dock-enter {
+    grid-column: 1 / -1;
+    min-height: 54px !important;
+    font-size: 16px !important;
+    padding: 8px 10px !important;
+    border-width: 2.5px !important;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
+}
+
+.blind-dock-pad {
+    min-height: 54px !important;
+    font-size: 14px !important;
+    padding: 8px 4px !important;
+}
+
+@media (max-height: 660px) {
+    #blind-mobile-panel {
+        padding-bottom: calc(204px + env(safe-area-inset-bottom, 0px));
+    }
+    .blind-dock-reload,
+    .blind-dock-enter,
+    .blind-dock-pad {
+        min-height: 46px !important;
+        font-size: 13.5px !important;
+    }
+    .blind-dock-fire {
+        min-height: 98px !important;
+        font-size: 18px !important;
+    }
+}
+
+.blind-btn-rose {
+    background: linear-gradient(135deg, #be123c 0%, #881337 100%) !important;
+    border-color: #fda4af !important;
+    color: #fff1f2 !important;
 }
 
 .blind-bt-kbd-bar {
@@ -2056,8 +2152,15 @@ body.mode-sighted-mobile #sighted-mobile-controls {
 }
 
 body.mode-desktop #sighted-mobile-controls,
-body.mode-blind-mobile #sighted-mobile-controls {
+body.mode-blind-mobile #sighted-mobile-controls,
+body.mode-desktop #sighted-kbd-btn {
     display: none !important;
+}
+
+#sighted-kbd-btn.active {
+    background: rgba(16, 185, 129, 0.35) !important;
+    border-color: #34d399 !important;
+    color: #a7f3d0 !important;
 }
 
 /* Hide bulky legacy header bars in all sighted modes */

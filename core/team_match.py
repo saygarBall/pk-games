@@ -227,6 +227,7 @@ def reset_new_round(players_dict, match_state=None, increment_round=True):
         max_hp = max(1, int(p.get("max_hp", 1000) or 1000))
         p["max_hp"] = max_hp
         p["hp"] = max_hp
+        p["blood_bags"] = 10
         p["alive"] = True
         p["downed_at"] = 0.0
         p["is_reloading"] = False
@@ -239,8 +240,7 @@ def reset_new_round(players_dict, match_state=None, increment_round=True):
             if not s.get("empty") and s.get("requires_ammo"):
                 m_ammo = max(1, int(s.get("max_ammo", 30) or 30))
                 s["chamber_ammo"] = m_ammo
-                if int(s.get("reserve_ammo", 0) or 0) < m_ammo * 3:
-                    s["reserve_ammo"] = m_ammo * 4
+                s["reserve_ammo"] = max(int(s.get("reserve_ammo", 0) or 0), m_ammo * 4)
 
     # นำผู้เล่นและบอททุกคนกลับไปยังฐานทัพประจำทีม พร้อมกระจายเลนบุกยุทธวิธี (West, Center, East)
     lane_distribution = ["west", "center", "east", "center"]
