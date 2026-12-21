@@ -248,6 +248,16 @@ CASTER_SCRIPTS = {
         "style": _CASTER_STYLE_TACTICAL,
         "text": "ตอนนี้ต่างฝ่ายต่างเร่งฟาร์มของเตรียมพร้อมกันเต็มที่ครับ อีกไม่นานน่าจะได้เห็นการปะทะแรก!",
     },
+    "early_loot_3": {
+        "voice": "Puck",
+        "style": _CASTER_STYLE_TACTICAL,
+        "text": "ช่วงเปิดเกมแบบนี้ปืนดีๆ กับถุงเลือดสำคัญมากครับ ใครฟาร์มของครบก่อนก็พร้อมเปิดไฟต์ได้ก่อนเลย",
+    },
+    "early_loot_4": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST,
+        "text": "ต่างฝ่ายต่างแยกกันเดินกวาดของตามจุดต่างๆ ค่ะ ยังไม่รีบปะทะเพราะอยากเตรียมอาวุธให้พร้อมที่สุดก่อน",
+    },
     "proximity_1": {
         "voice": "Puck",
         "style": _CASTER_STYLE_HYPE,
@@ -262,6 +272,21 @@ CASTER_SCRIPTS = {
         "voice": "Puck",
         "style": _CASTER_STYLE_HYPE,
         "text": "จ่อหน้ากันแล้วครับตอนนี้! หายใจรดต้นคอกันเลย เตรียมรับแรงกระแทก!",
+    },
+    "proximity_4": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST_HYPE,
+        "text": "อุ๊ย ใกล้กันมากแล้วค่ะท่านผู้ชม! เดินอีกไม่กี่ก้าวได้เจอกันจังๆ แน่นอน ลุ้นสุดๆ ค่ะ",
+    },
+    "proximity_5": {
+        "voice": "Puck",
+        "style": _CASTER_STYLE_TACTICAL,
+        "text": "เริ่มได้กลิ่นปะทะแล้วครับ! ระยะห่างแทบไม่เหลือแล้ว เตรียมดูช็อตดวลเดือดได้เลย",
+    },
+    "proximity_6": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST,
+        "text": "ขยับบีบวงเข้ามาชนกันแล้วค่ะ ตรงจุดนี้ใครหันปากกระบอกปืนทันก่อนได้เปรียบเต็มๆ!",
     },
     "standoff_1": {
         "voice": "Aoede",
@@ -278,6 +303,31 @@ CASTER_SCRIPTS = {
         "style": _CASTER_STYLE_ANALYST,
         "text": "จังหวะนี้เป็นการชิงไหวชิงพริบกันล้วนๆ ค่ะ ใครคุมพื้นที่ได้เปรียบกว่าจะเป็นฝ่ายชนะ!",
     },
+    "standoff_4": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST,
+        "text": "เงียบกันไปพักนึงเลยค่ะตอนนี้ แต่บอกเลยว่าความเงียบแบบนี้นี่แหละ น่ากลัวที่สุด เพราะทั้งสองฝั่งกำลังฟังเสียงฝีเท้ากันอยู่",
+    },
+    "standoff_5": {
+        "voice": "Puck",
+        "style": _CASTER_STYLE_TACTICAL,
+        "text": "ดูจากการขยับแล้วไม่มีใครอยากเดินสุ่มสี่สุ่มห้าเลยครับ ต่างฝ่ายต่างคุมจังหวะรอดักจังหวะพลาดของอีกฝั่ง",
+    },
+    "standoff_6": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST,
+        "text": "ตรงนี้วัดความนิ่งล้วนๆ เลยค่ะท่านผู้ชม ใครใจร้อนโผล่ออกมาก่อนมีสิทธิ์โดนสวนร่วงได้เลย",
+    },
+    "standoff_7": {
+        "voice": "Puck",
+        "style": _CASTER_STYLE_TACTICAL,
+        "text": "บรรยากาศบนเกาะตอนนี้ตึงเปรี๊ยะเลยครับ เหมือนพายุก่อนฝนตก รอแค่เสียงปืนนัดแรกดังขึ้นเท่านั้น",
+    },
+    "standoff_8": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST,
+        "text": "ทั้งสองทีมเล่นกันรัดกุมมากค่ะ มีการคุมมุมและค่อยๆ เดินเช็กพื้นที่ทีละก้าวเลย",
+    },
     "hunt_tension_1": {
         "voice": "Aoede",
         "style": _CASTER_STYLE_ANALYST,
@@ -287,6 +337,26 @@ CASTER_SCRIPTS = {
         "voice": "Puck",
         "style": _CASTER_STYLE_TACTICAL,
         "text": "เกมกำลังกดดันสุดขีดครับ ฝั่งที่เป็นรองต้องใช้ทุกเหลี่ยมมุมเพื่อเอาตัวรอดและพลิกเกม!",
+    },
+    "hunt_tension_3": {
+        "voice": "Puck",
+        "style": _CASTER_STYLE_TACTICAL,
+        "text": "ถึงจำนวนคนจะเป็นรองแต่ก็ยังประมาทไม่ได้นะครับ เกมนี้ยิงแม่นๆ แค่ไม่กี่นัดก็พลิกสถานการณ์ได้เหมือนกัน",
+    },
+    "hunt_tension_4": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST,
+        "text": "ฝั่งที่คนเยอะกว่ากำลังเดินหน้าบีบพื้นที่กดดันเต็มที่เลยค่ะ ต้องดูว่าฝั่งที่เป็นรองจะหาเหลี่ยมดักยิงสวนได้ไหม",
+    },
+    "hunt_tension_5": {
+        "voice": "Puck",
+        "style": _CASTER_STYLE_TACTICAL,
+        "text": "ตอนนี้คนน้อยกว่าต้องเล่นแบบใจเย็นสุดๆ ครับ คอยฟังเสียงแล้วชิงจังหวะยิงก่อนให้ได้",
+    },
+    "hunt_tension_6": {
+        "voice": "Aoede",
+        "style": _CASTER_STYLE_ANALYST,
+        "text": "เกมยังเปิดกว้างอยู่นะคะ ถ้าเก็บคืนได้สักหนึ่งหรือสองคน โมเมนตัมกลับมาสูสีได้ทันทีเลยค่ะ",
     },
 
     # =========================================================================
@@ -406,10 +476,10 @@ CASTER_EVENT_MAP = {
     "duel_1v1": ["duel_1v1"],
     "alpha_advantage": ["alpha_advantage"],
     "bravo_advantage": ["bravo_advantage"],
-    "early_loot": ["early_loot_1", "early_loot_2"],
-    "proximity": ["proximity_1", "proximity_2", "proximity_3"],
-    "standoff": ["standoff_1", "standoff_2", "standoff_3"],
-    "hunt_tension": ["hunt_tension_1", "hunt_tension_2"],
+    "early_loot": ["early_loot_1", "early_loot_2", "early_loot_3", "early_loot_4"],
+    "proximity": ["proximity_1", "proximity_2", "proximity_3", "proximity_4", "proximity_5", "proximity_6"],
+    "standoff": ["standoff_1", "standoff_2", "standoff_3", "standoff_4", "standoff_5", "standoff_6", "standoff_7", "standoff_8"],
+    "hunt_tension": ["hunt_tension_1", "hunt_tension_2", "hunt_tension_3", "hunt_tension_4", "hunt_tension_5", "hunt_tension_6"],
     "alpha_round_win": ["alpha_round_win", "alpha_round_win_2"],
     "bravo_round_win": ["bravo_round_win", "bravo_round_win_2"],
     "intermission_tied": ["intermission_tied"],
@@ -428,72 +498,90 @@ CASTER_EVENT_MAP = {
     "order_bravo_regroup": ["order_bravo_regroup"],
 }
 
+# ลำดับความสำคัญ 4 ระดับ (เลขสูงกว่าตัดเสียงเลขต่ำกว่าทันที!):
+# Level 1 = วิเคราะห์สถานการณ์ รูปเกม กันเดตแอร์ (ถูกตัดโดย Level 2, 3, 4 ทันที)
+# Level 2 = เหตุการณ์สำคัญต้องแจ้งทันที: ปะทะเดือด, ชุบชีวิตเพื่อน, คนล้ม/ตาย, 1v1, Double Kill (ตัด Level 1 ทันที)
+# Level 3 = หัวหน้าแต่ละฝ่ายใช้คำสั่งด่วนยุทธวิธี (ตัด Level 1 และ 2 ทันที)
+# Level 4 = จบรอบ / จบแมตช์ / เปิดรอบสำคัญ (สูงสุด ตัด Level 1, 2 และ 3 ทันที)
+CASTER_EVENT_LEVEL = {
+    # Level 4: จบรอบ, ประกาศแชมป์, เปิดรอบ/รอบตัดสิน/Match Point
+    "alpha_match_win": 4,
+    "bravo_match_win": 4,
+    "alpha_round_win": 4,
+    "bravo_round_win": 4,
+    "final_round": 4,
+    "match_point_alpha": 4,
+    "match_point_bravo": 4,
+    "round_start": 4,
+
+    # Level 3: หัวหน้าแต่ละฝ่ายใช้คำสั่งด่วนยุทธวิธี
+    "order_alpha_help_ally": 3,
+    "order_bravo_help_ally": 3,
+    "order_alpha_evade": 3,
+    "order_bravo_evade": 3,
+    "order_alpha_all_out": 3,
+    "order_bravo_all_out": 3,
+    "order_alpha_focus_target": 3,
+    "order_bravo_focus_target": 3,
+    "order_alpha_regroup": 3,
+    "order_bravo_regroup": 3,
+
+    # Level 2: จุดปะทะ, ชุบชีวิตเพื่อน, คนล้มลงหรือตาย
+    "firefight": 2,
+    "revive": 2,
+    "first_blood": 2,
+    "alpha_takedown": 2,
+    "bravo_takedown": 2,
+    "double_kill": 2,
+    "alpha_last_man": 2,
+    "bravo_last_man": 2,
+    "duel_1v1": 2,
+
+    # Level 1: วิเคราะห์สถานการณ์ รูปเกม และกันเดตแอร์
+    "early_loot": 1,
+    "proximity": 1,
+    "standoff": 1,
+    "hunt_tension": 1,
+    "alpha_advantage": 1,
+    "bravo_advantage": 1,
+    "high_tier_loot": 1,
+    "clutch_heal": 1,
+    "intermission_tied": 1,
+    "intermission_lead": 1,
+}
+
+# คง CASTER_EVENT_PRIORITY ไว้เพื่อความเข้ากันได้ย้อนหลัง
 CASTER_EVENT_PRIORITY = {
-    "alpha_match_win": "high",
-    "bravo_match_win": "high",
-    "alpha_round_win": "high",
-    "bravo_round_win": "high",
-    "final_round": "high",
-    "match_point_alpha": "high",
-    "match_point_bravo": "high",
-    "round_start": "high",
-    "duel_1v1": "high",
-    "alpha_last_man": "high",
-    "bravo_last_man": "high",
-    "double_kill": "high",
-    "first_blood": "high",
-    "alpha_takedown": "medium",
-    "bravo_takedown": "medium",
-    "revive": "medium",
-    "clutch_heal": "medium",
-    "high_tier_loot": "medium",
-    "intermission_tied": "medium",
-    "intermission_lead": "medium",
-    "order_alpha_help_ally": "medium",
-    "order_bravo_help_ally": "medium",
-    "order_alpha_evade": "medium",
-    "order_bravo_evade": "medium",
-    "order_alpha_all_out": "medium",
-    "order_bravo_all_out": "medium",
-    "order_alpha_focus_target": "medium",
-    "order_bravo_focus_target": "medium",
-    "order_alpha_regroup": "medium",
-    "order_bravo_regroup": "medium",
-    "firefight": "low",
-    "alpha_advantage": "low",
-    "bravo_advantage": "low",
-    "early_loot": "low",
-    "proximity": "low",
-    "standoff": "low",
-    "hunt_tension": "low",
+    ev: ("high" if lv >= 4 else ("medium" if lv >= 2 else "low"))
+    for ev, lv in CASTER_EVENT_LEVEL.items()
 }
 
 # คูลดาวน์กระชับสไตล์ถ่ายทอดสดจริง ไม่เงียบยาวและไม่ถี่จนรก
 CASTER_EVENT_COOLDOWN = {
     "firefight": 10.0,
-    "alpha_takedown": 5.5,
-    "bravo_takedown": 5.5,
+    "alpha_takedown": 5.0,
+    "bravo_takedown": 5.0,
     "double_kill": 10.0,
     "clutch_heal": 14.0,
     "high_tier_loot": 18.0,
     "alpha_advantage": 20.0,
     "bravo_advantage": 20.0,
-    "revive": 7.0,
+    "revive": 6.0,
     "alpha_last_man": 25.0,
     "bravo_last_man": 25.0,
     "duel_1v1": 25.0,
     "first_blood": 25.0,
-    "early_loot": 28.0,
-    "proximity": 16.0,
-    "standoff": 18.0,
-    "hunt_tension": 18.0,
+    "early_loot": 24.0,
+    "proximity": 14.0,
+    "standoff": 14.0,
+    "hunt_tension": 14.0,
     "intermission_tied": 25.0,
     "intermission_lead": 25.0,
 }
 
 # Dead-Air Watchdog: ถ้าสนามเงียบเกินช่วงนี้ นักพากย์จะอ่านเกมสดอัตโนมัติ
-DEAD_AIR_MIN_SEC = 12.0
-DEAD_AIR_MAX_SEC = 15.0
+DEAD_AIR_MIN_SEC = 11.5
+DEAD_AIR_MAX_SEC = 14.5
 
 _ROOM_CASTER_STATE = {}
 
@@ -505,6 +593,7 @@ def reset_room_caster_state(room, preserve_bags: bool = True):
     now = time.time()
     _ROOM_CASTER_STATE[rid] = {
         "last_any_ts": 0.0,
+        "last_level": 0,
         "round_start_ts": now,
         "last_event_ts": {},
         "last_clip": dict(prev.get("last_clip") or {}) if preserve_bags else {},
@@ -547,12 +636,19 @@ def record_killer_for_double_kill(room, killer_username: str, now: float = None)
 
 
 def can_trigger_caster(room, event_type: str, now: float = None) -> bool:
-    """คุมจังหวะเสียงพากย์ให้ไหลลื่นกระชับ ไม่เงียบนานและไม่ถี่จนรก"""
+    """
+    คุมจังหวะเสียงพากย์ด้วยระบบ 4 ระดับ (Level 1 < Level 2 < Level 3 < Level 4):
+    - หากมีเหตุการณ์ระดับสูงกว่าเข้ามา (เช่น Level 2 เข้ามาระหว่าง Level 1 หรือ Level 4 ตัด Level 1-3)
+      จะทะลุคูลดาวน์ระยะห่างทันที เพื่อให้ฝั่งไคลเอนต์หยุดเสียงระดับต่ำกว่าแล้วพากย์เหตุการณ์สำคัญทันที!
+    - หากระดับเท่ากันหรือต่ำกว่า จะคุมระยะห่างให้พอดีไม่ทับกัน
+    """
     if not room or event_type not in CASTER_EVENT_MAP:
         return False
     now = time.time() if now is None else now
     st = _get_state(room)
-    prio = CASTER_EVENT_PRIORITY.get(event_type, "medium")
+    level = int(CASTER_EVENT_LEVEL.get(event_type, 1))
+    last_level = int(st.get("last_level", 0) or 0)
+    elapsed = now - float(st.get("last_any_ts", 0.0) or 0.0)
 
     # เหตุการณ์ที่ควรพากย์เพียงครั้งเดียวต่อรอบ
     once_events = {
@@ -567,17 +663,21 @@ def can_trigger_caster(room, event_type: str, now: float = None) -> bool:
     if event_type in once_events and event_type in st["round_once"]:
         return False
 
-    # ระยะห่างขั้นต่ำระหว่างเสียงพากย์ใดๆ (กระชับขึ้น: high=1.2s, medium=3.5s, low=6.5s)
-    min_gap = 1.2 if prio == "high" else (3.5 if prio == "medium" else 6.5)
-    if (now - st["last_any_ts"]) < min_gap:
-        return False
+    # ตรวจสอบการแทรกคิว (Preemption): ถ้าระดับใหม่สูงกว่าระดับเดิมที่เพิ่งเล่น ให้ผ่านได้ทันที!
+    is_preempting = (level > last_level) and (elapsed < 7.5)
+    if not is_preempting:
+        min_gap_by_level = {1: 8.0, 2: 3.0, 3: 1.8, 4: 0.4}
+        min_gap = min_gap_by_level.get(level, 5.0)
+        if elapsed < min_gap:
+            return False
 
-    ev_cd = CASTER_EVENT_COOLDOWN.get(event_type, 5.0 if prio == "medium" else 2.0)
+    ev_cd = CASTER_EVENT_COOLDOWN.get(event_type, 2.0 if level >= 3 else 5.0)
     last_ev = st["last_event_ts"].get(event_type, 0.0)
     if (now - last_ev) < ev_cd:
         return False
 
     st["last_any_ts"] = now
+    st["last_level"] = level
     st["last_event_ts"][event_type] = now
     st["next_dead_air_gap"] = random.uniform(DEAD_AIR_MIN_SEC, DEAD_AIR_MAX_SEC)
     if event_type in once_events:
@@ -631,12 +731,14 @@ def pick_caster_clip(room, event_type: str, sounds_dir: str):
     st["last_clip"][event_type] = cid
     meta = CASTER_SCRIPTS.get(cid, {})
     st["last_voice"] = meta.get("voice", "")
+    level = int(CASTER_EVENT_LEVEL.get(event_type, 1))
     return {
         "clip_id": cid,
         "sfx": rel,
         "text": meta.get("text", ""),
         "voice": meta.get("voice", "Puck"),
-        "priority": CASTER_EVENT_PRIORITY.get(event_type, "medium"),
+        "priority": CASTER_EVENT_PRIORITY.get(event_type, "low"),
+        "priority_level": level,
         "volume": CASTER_DEFAULT_VOLUME,
         "event": event_type,
     }

@@ -3439,9 +3439,12 @@ const casterVoiceSystem = {
     enabled: true,
     activeSource: null,
     activePriority: null,
+    activeLevel: 0,
     pendingTimer: null,
+    pendingLevel: 0,
     queuedClip: null,
     isPlaying: false,
+    playToken: 0,
 
     updateUI() {
         const btn = document.getElementById("spec-caster-toggle-btn");
@@ -3451,7 +3454,18 @@ const casterVoiceSystem = {
         }
     },
 
+    resolveLevel(d) {
+        if (d && Number(d.priority_level) >= 1) {
+            return Math.max(1, Math.min(4, Math.round(Number(d.priority_level))));
+        }
+        const prio = (d && d.priority) || "low";
+        if (prio === "high") return 4;
+        if (prio === "medium") return 2;
+        return 1;
+    },
+
     stop(clearQueue = true) {
+        this.playToken += 1;
         if (clearQueue) {
             this.queuedClip = null;
         }
@@ -3459,6 +3473,7 @@ const casterVoiceSystem = {
             clearTimeout(this.pendingTimer);
             this.pendingTimer = null;
         }
+        this.pendingLevel = 0;
         if (this.activeSource) {
             try { this.activeSource.onended = null; } catch (e) {}
             try { this.activeSource.stop(); } catch (e) {}
@@ -3467,6 +3482,7 @@ const casterVoiceSystem = {
         }
         this.isPlaying = false;
         this.activePriority = null;
+        this.activeLevel = 0;
     },
 
     toggleMute() {
@@ -3486,16 +3502,20 @@ const casterVoiceSystem = {
         if (!playerState || !playerState.is_spectator) return;
         if (!this.enabled) return;
 
-        const prio = d.priority || "medium";
-        const rank = { low: 1, medium: 2, high: 3 };
-        if (this.isPlaying) {
-            const curRank = rank[this.activePriority || "low"] || 1;
-            const newRank = rank[prio] || 2;
-            if (newRank === 3 && curRank === 1) {
-                // จังหวะไคลแมกซ์สำคัญ (high) ตัดเสียงวิเคราะห์ทั่วไป (low) ได้ทันที
+        const prio = d.priority || "low";
+        const newLevel = this.resolveLevel(d);
+        const curLevel = this.isPlaying ? (this.activeLevel || 1) : (this.pendingTimer ? (this.pendingLevel || 1) : 0);
+        let preempted = false;
+
+        // ระบบจัดลำดับความสำคัญ 4 ระดับ (1 < 2 < 3 < 4):
+        // - ระดับสูงกว่า (เช่น 2 ตัด 1, 3 ตัด 1-2, 4 ตัด 1-3) -> หยุดเสียงระดับต่ำกว่าแล้วพูดอันสำคัญกว่าทันที!
+        // - ระดับ 4 ชนระดับ 4 -> เก็บคิวไว้ 1 ช่องเพื่อไม่พลาดประกาศแชมป์/จบรอบ
+        // - ระดับเท่ากันหรือต่ำกว่า -> ไม่แทรกทับเสียงที่กำลังพูดอยู่
+        if (curLevel > 0) {
+            if (newLevel > curLevel) {
                 this.stop(true);
-            } else if (newRank === 3 && curRank >= 2) {
-                // เก็บคิวไคลแมกซ์ล่าสุดไว้ 1 ช่อง เพื่อเล่นต่อทันทีหลังประโยคปัจจุบันจบ (ไม่ตัดกลางคำและไม่พลาดช็อตสำคัญ)
+                preempted = true;
+            } else if (newLevel === 4 && curLevel === 4 && this.isPlaying) {
                 this.queuedClip = Object.assign({}, d, { delay_ms: 120 });
                 return;
             } else {
@@ -3503,15 +3523,19 @@ const casterVoiceSystem = {
             }
         }
 
-        const delayMs = Math.max(0, Number(d.delay_ms) || 0);
+        const myToken = ++this.playToken;
+        const delayMs = preempted ? 60 : Math.max(0, Number(d.delay_ms) || 0);
         const playNow = async () => {
             this.pendingTimer = null;
+            this.pendingLevel = 0;
+            if (myToken !== this.playToken) return;
             if (!this.enabled || !playerState || !playerState.is_spectator) return;
             ensureAudioContext();
             if (!audioCtx) return;
             if (audioCtx.state === "suspended") {
                 try { await audioCtx.resume(); } catch (e) {}
             }
+            if (myToken !== this.playToken) return;
             let buf = null;
             try {
                 if (typeof audioLoader !== "undefined" && audioLoader && typeof audioLoader.load === "function") {
@@ -3527,9 +3551,15 @@ const casterVoiceSystem = {
                     }
                 } catch (e) {}
             }
+            if (myToken !== this.playToken) return;
             if (!buf || !this.enabled || !playerState || !playerState.is_spectator) return;
 
-            this.stop(false);
+            if (this.activeSource) {
+                try { this.activeSource.onended = null; } catch (e) {}
+                try { this.activeSource.stop(); } catch (e) {}
+                try { this.activeSource.disconnect(); } catch (e) {}
+                this.activeSource = null;
+            }
             const src = audioCtx.createBufferSource();
             src.buffer = buf;
             const gain = audioCtx.createGain();
@@ -3539,12 +3569,14 @@ const casterVoiceSystem = {
             gain.connect(audioCtx.destination);
             this.activeSource = src;
             this.activePriority = prio;
+            this.activeLevel = newLevel;
             this.isPlaying = true;
             src.onended = () => {
                 if (this.activeSource === src) {
                     this.activeSource = null;
                     this.isPlaying = false;
                     this.activePriority = null;
+                    this.activeLevel = 0;
                     if (this.queuedClip && this.enabled && playerState && playerState.is_spectator) {
                         const nextClip = this.queuedClip;
                         this.queuedClip = null;
@@ -3558,13 +3590,16 @@ const casterVoiceSystem = {
                 this.isPlaying = false;
                 this.activeSource = null;
                 this.activePriority = null;
+                this.activeLevel = 0;
             }
         };
 
         if (delayMs > 0) {
             if (this.pendingTimer) clearTimeout(this.pendingTimer);
+            this.pendingLevel = newLevel;
             this.pendingTimer = setTimeout(playNow, delayMs);
         } else {
+            this.pendingLevel = newLevel;
             playNow();
         }
     }

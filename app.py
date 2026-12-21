@@ -5698,6 +5698,7 @@ def emit_caster_to_spectators(room, event_type: str, delay_ms: int = 0) -> bool:
         "text": clip["text"],
         "voice": clip.get("voice", "Puck"),
         "priority": clip["priority"],
+        "priority_level": int(clip.get("priority_level", 1) or 1),
         "volume": float(clip.get("volume", CASTER_DEFAULT_VOLUME)),
         "delay_ms": max(0, int(delay_ms or 0)),
     }
