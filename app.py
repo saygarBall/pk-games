@@ -224,12 +224,64 @@ socketio = SocketIO(
 )
 
 
+_BOT_THREAD_LOCK = threading.Lock()
+_BOT_THREAD = None
+_BOT_THREAD_PID = None
+_BOT_LOOP_TICKS = 0
+_BOT_LAST_TICK_TS = 0.0
+_BOT_LAST_ERROR = ""
+
+_JOIN_ANNOUNCE_LOCK = threading.Lock()
+_LAST_JOIN_ANNOUNCE = {}  # (room_id, username_lower) -> timestamp
+
+
+def can_announce_room_join(room_id: str, username: str, cooldown_sec: float = 8.0) -> bool:
+    """ป้องกันประกาศเข้าร่วมห้อง/ออนไลน์ซ้ำ 2 รอบจากการเรียก /api/join_room + connect + sync_room ต่อเนื่องกัน"""
+    key = (str(room_id or ""), str(username or "").strip().lower())
+    now = time.time()
+    with _JOIN_ANNOUNCE_LOCK:
+        last_ts = _LAST_JOIN_ANNOUNCE.get(key, 0.0)
+        if now - last_ts < cooldown_sec:
+            return False
+        _LAST_JOIN_ANNOUNCE[key] = now
+        if len(_LAST_JOIN_ANNOUNCE) > 512:
+            cutoff = now - 60.0
+            for k in [kk for kk, vv in list(_LAST_JOIN_ANNOUNCE.items()) if vv < cutoff]:
+                _LAST_JOIN_ANNOUNCE.pop(k, None)
+        return True
+
+
+def ensure_bot_background_loop():
+    """รับประกันว่า Background Thread ของ AI Bot & Round Timer ทำงานใน Worker PID ปัจจุบันเสมอ (รองรับ Gunicorn/Render)"""
+    global _BOT_THREAD, _BOT_THREAD_PID
+    pid = os.getpid()
+    if _BOT_THREAD_PID == pid and _BOT_THREAD is not None and _BOT_THREAD.is_alive():
+        return
+    with _BOT_THREAD_LOCK:
+        if _BOT_THREAD_PID == pid and _BOT_THREAD is not None and _BOT_THREAD.is_alive():
+            return
+        _BOT_THREAD_PID = pid
+        _BOT_THREAD = threading.Thread(target=_bot_background_loop, name=f"bot_loop_{pid}", daemon=True)
+        _BOT_THREAD.start()
+
+
+@app.before_request
+def _ensure_bot_loop_before_request():
+    ensure_bot_background_loop()
+
+
 @app.route('/healthz', methods=['GET'])
 def healthz():
+    ensure_bot_background_loop()
     return jsonify({
         "status": "ok",
         "rooms": len(ROOM_MANAGER.rooms),
         "audio_files": len(_AUDIO_MANIFEST),
+        "worker_pid": os.getpid(),
+        "bot_thread_pid": _BOT_THREAD_PID,
+        "bot_loop_alive": bool(_BOT_THREAD is not None and _BOT_THREAD.is_alive()),
+        "bot_loop_ticks": _BOT_LOOP_TICKS,
+        "bot_last_error": _BOT_LAST_ERROR,
     }), 200
 
 
@@ -1664,23 +1716,28 @@ def api_join_room():
         assign_player_to_team(username, team, room_id=room.id)
         room.touch()
         room_channel = f"room_{room.id}"
-        # แจ้งเตือนทุกคนในห้องผ่าน Socket.IO ทันทีว่ามีเพื่อนเข้าร่วมห้อง พร้อมเล่นเสียง online.ogg
+        # แจ้งเตือนทุกคนในห้องผ่าน Socket.IO เพียงครั้งเดียว (ป้องกันแจ้งซ้ำ 2 รอบกับ connect / sync_room)
         broadcast_assembly_update(
             room,
             event_type="player_joined",
             actor=username,
-            sfx="online.ogg",
+            sfx=None,
             msg=f"{username} ได้เข้าร่วมห้อง"
         )
-        socketio.emit("spatial_event", {
-            "type": "player_joined",
-            "room_id": room.id,
-            "actor": username,
-            "team": team,
-            "team_name": TEAM_INFO[team]["name"],
-            "sfx": "online.ogg",
-            "msg": f"ทหาร {username} ({TEAM_INFO[team]['name']}) ได้เข้าร่วมสมรภูมิแล้ว! (ผู้เล่นรวม {len(room.players)} นาย)"
-        }, to=room_channel)
+        if can_announce_room_join(room.id, username):
+            skip_s = get_room_user_sid(room.id, username)
+            emit_kwargs = {"to": room_channel}
+            if skip_s:
+                emit_kwargs["skip_sid"] = skip_s
+            socketio.emit("spatial_event", {
+                "type": "player_joined",
+                "room_id": room.id,
+                "actor": username,
+                "team": team,
+                "team_name": TEAM_INFO[team]["name"],
+                "sfx": "online.ogg",
+                "msg": f"ทหาร {username} ({TEAM_INFO[team]['name']}) ได้เข้าร่วมสมรภูมิแล้ว! (ผู้เล่นรวม {len(room.players)} นาย)"
+            }, **emit_kwargs)
     # ส่งเข้าเล่นเกมผ่าน game_page
     target_redirect = url_for("game_page", room_id=room.id, username=username)
     return jsonify({
@@ -1817,6 +1874,7 @@ def api_start_match():
     reset_room_ai_memory(room)
     reset_room_hq_radio_state(room)
     room.touch()
+    ensure_bot_background_loop()
 
     # แจ้งเตือนทุกคนในห้องผ่าน Socket.IO ให้เริ่มการรบพร้อมกันทันที
     room_channel = f"room_{room.id}"
@@ -2508,23 +2566,7 @@ def api_init_state():
         "match_over": match_summary["match_over"],
         "next_round_at": match_summary["next_round_at"],
         "round_remaining_sec": match_summary["round_remaining_sec"],
-        "armory_catalog": [
-            {
-                "id": wid,
-                "thai_name": info["thai_name"],
-                "mode": info["mode"],
-                "requires_ammo": info["requires_ammo"],
-                "max_ammo": info["max_ammo"],
-                "bullet_thai": info["bullet_thai"],
-                "atk": info.get("atk", 100),
-                "min_dmg": info["min_dmg"],
-                "max_dmg": info["max_dmg"],
-                "range": info["range"],
-                "sprite": info.get("sprite", 10),
-                "lvl": info.get("lvl", 1),
-            }
-            for wid, info in sorted_weapons
-        ]
+        "armory_catalog": []
     })
 
 
@@ -2815,7 +2857,7 @@ def on_socket_connect():
             "sfx": "player_reconnected.wav",
             "msg": recon_msg
         }, to=room_channel, include_self=False)
-    elif not existed_before or was_offline:
+    elif (not existed_before or was_offline) and can_announce_room_join(room.id, username):
         emit("spatial_event", {
             "type": "join",
             "room_id": room.id,
@@ -2825,6 +2867,7 @@ def on_socket_connect():
             "sfx": "online.ogg",
             "msg": f"ทหาร {username} ({p.get('team_name', 'หน่วยรบพิเศษ')}, Lv.{p.get('level', 1)}) เข้าร่วมสมรภูมิที่พิกัด ({p['x']}, {p['y']})"
         }, to=room_channel, include_self=False)
+    ensure_bot_background_loop()
 
     # ส่ง world_sync ตรงถึงผู้เล่นที่เพิ่งเชื่อมต่อทันทีเพื่อให้สถานะห้อง (waiting/playing) และทีมตรง 100%
     emit("world_sync", build_world_sync_payload(room, map_name=p["map"]))
@@ -3093,19 +3136,21 @@ def on_switch_game_room(data):
 
         if room.id == "default":
             join_room(p["map"])
-        socketio.emit("spatial_event", {
-            "type": "player_joined",
-            "room_id": room.id,
-            "actor": username,
-            "team": p["team"],
-            "team_name": p.get("team_name", ""),
-            "sfx": "online.ogg",
-            "msg": f"ทหาร {username} ({p.get('team_name', '')}) ได้เข้าร่วมสมรภูมิแล้ว!",
-            "x": p["x"],
-            "y": p["y"],
-        }, to=f"room_{room.id}", include_self=False)
+        if can_announce_room_join(room.id, username):
+            socketio.emit("spatial_event", {
+                "type": "player_joined",
+                "room_id": room.id,
+                "actor": username,
+                "team": p["team"],
+                "team_name": p.get("team_name", ""),
+                "sfx": "online.ogg",
+                "msg": f"ทหาร {username} ({p.get('team_name', '')}) ได้เข้าร่วมสมรภูมิแล้ว!",
+                "x": p["x"],
+                "y": p["y"],
+            }, to=f"room_{room.id}", include_self=False)
         emit("world_sync", build_world_sync_payload(room))
         broadcast_world_sync(room_id=room.id)
+        ensure_bot_background_loop()
 
 
 @socketio.on("player_move")
@@ -4585,69 +4630,18 @@ def on_fire_weapon(data):
 
 @socketio.on("equip_armory_weapon")
 def on_equip_armory_weapon(data):
-    data = data if isinstance(data, dict) else {}
-    room, p = resolve_room_and_player(data)
-    if not p or not room or p.get("is_spectator"):
-        return
-    if emit_round_lockout(room, p, kind="weapon"):
-        return
-    if not p.get("alive", True) or p.get("hp", 0) <= 0:
-        return
-    username = p["username"]
-    slot_key = str(data.get("slot", p["current_slot"])).strip()
-    wid = str(data.get("weapon_id", "")).strip()
-    if slot_key not in VALID_SLOT_KEYS or slot_key not in p["slots"] or wid not in WEAPON_MASTER_DB:
-        return
-
-    cfg = get_weapon_config(wid)
-    req_lvl = cfg.get("lvl", 1)
-    player_lvl = p.get("level", 1)
-    if player_lvl < req_lvl:
-        emit("armory_updated", {
-            "slots": p["slots"],
-            "current_slot": p["current_slot"],
-            "sfx": cfg.get("empty_sfx", "revolverempty.ogg"),
-            "msg": f"ไม่สามารถเบิกใช้งาน {cfg['thai_name']} ได้! อาวุธนี้ต้องการเลเวล {req_lvl} (เลเวลปัจจุบันของคุณคือ เลเวล {player_lvl})"
-        })
-        return
-
-    p["slots"][slot_key] = build_populated_slot(int(slot_key), wid, initial_mags=6)
-    p["current_slot"] = slot_key
-    w = p["slots"][slot_key]
-    emit("armory_updated", {
-        "slots": p["slots"],
-        "current_slot": slot_key,
-        "sfx": w["draw_sfx"],
-        "msg": f"ติดตั้ง {w['thai_name']} (Lv.{req_lvl}) ลงในสล็อต {slot_key} พร้อมกระสุนเต็มอัตราศึกเรียบร้อย!"
+    emit("weapon_state", {
+        "sfx": "error_beep.ogg",
+        "msg": "ระบบคลังแสงอาวุธถูกนำออกแล้ว กรุณาเดินเก็บปืน กระสุน และถุงเลือดตามพื้นในสมรภูมิ"
     })
-    broadcast_world_sync(room_id=room.id)
 
 
 @socketio.on("resupply_all")
 def on_resupply_all(data=None):
-    data = data if isinstance(data, dict) else None
-    room, p = resolve_room_and_player(data)
-    if not p or not room or p.get("is_spectator"):
-        return
-    if emit_round_lockout(room, p, kind="weapon"):
-        return
-    if not p.get("alive", True) or p.get("hp", 0) <= 0:
-        return
-    if p.get("alive", True):
-        p["hp"] = p["max_hp"]
-    for s in p["slots"].values():
-        if not s.get("empty") and s["requires_ammo"]:
-            s["chamber_ammo"] = s["max_ammo"]
-            s["reserve_ammo"] = s["max_ammo"] * 6
-    emit("armory_updated", {
-        "slots": p["slots"],
-        "current_slot": p["current_slot"],
-        "hp": p["hp"],
-        "max_hp": p["max_hp"],
-        "sfx": "getbullet.ogg",
-        "msg": f"เติมกระสุนเต็มทุกสล็อตที่มีอาวุธและฟื้นฟูพลังชีวิต (HP {p['hp']}/{p['max_hp']}) เรียบร้อยแล้ว!"
+    emit("weapon_state", {
+        "sfx": "error_beep.ogg",
+        "msg": "ระบบคลังแสงอาวุธถูกนำออกแล้ว กรุณาเดินเก็บปืน กระสุน และถุงเลือดตามพื้นในสมรภูมิ"
     })
-    broadcast_world_sync(room_id=room.id)
 
 
 @socketio.on("send_chat")
@@ -6218,11 +6212,14 @@ def _bot_ai_tick_for_room_locked(room):
 
 
 def bot_ai_tick():
+    global _BOT_LAST_ERROR
     for room in ROOM_MANAGER.get_all_rooms():
         try:
             bot_ai_tick_for_room(room)
-        except Exception:
-            pass
+        except Exception as e:
+            import traceback
+            _BOT_LAST_ERROR = f"bot_ai_tick({getattr(room, 'id', '?')}): {e}"
+            traceback.print_exc()
 
 
 def check_round_transitions():
@@ -6353,35 +6350,45 @@ def on_heartbeat(data=None):
     # ให้ส่ง world_sync ชุดเต็มไปปลดล็อกให้ทันที!
     if client_status and client_status != room.status:
         emit("world_sync", build_world_sync_payload(room))
+    ensure_bot_background_loop()
 
 
 def _bot_background_loop():
+    global _BOT_LOOP_TICKS, _BOT_LAST_TICK_TS, _BOT_LAST_ERROR
     last_clean = time.time()
     last_sync = time.time()
     while True:
         time.sleep(0.35)
         now = time.time()
+        _BOT_LOOP_TICKS += 1
+        _BOT_LAST_TICK_TS = now
 
-        # 1. ตรวจสอบการเปลี่ยนรอบอัตโนมัติ 1 นาที (60 วินาที) สำหรับทุกห้องที่กำลังแข่งขัน
+        # 1. ตรวจสอบการเปลี่ยนรอบอัตโนมัติ (พักรอบ 30 วินาที) สำหรับทุกห้องที่กำลังแข่งขัน
         try:
             check_round_transitions()
-        except Exception:
-            pass
+        except Exception as e:
+            import traceback
+            _BOT_LAST_ERROR = f"check_round_transitions: {e}"
+            traceback.print_exc()
 
         # 2. ล้างห้องค้าง / ห้องร้าง / ห้องผีสิงอัตโนมัติทุกๆ 30 วินาที
         if now - last_clean >= 30.0:
             last_clean = now
             try:
                 ROOM_MANAGER.clean_idle_rooms()
-            except Exception:
-                pass
+            except Exception as e:
+                import traceback
+                _BOT_LAST_ERROR = f"clean_idle_rooms: {e}"
+                traceback.print_exc()
 
         # 3. ตรวจสอบการเกิดใหม่ของหุ่นเป้าซ้อมยิงและไอเทมในทุกห้อง
         try:
             for r in ROOM_MANAGER.get_all_rooms():
                 r.check_target_respawns()
-        except Exception:
-            pass
+        except Exception as e:
+            import traceback
+            _BOT_LAST_ERROR = f"check_target_respawns: {e}"
+            traceback.print_exc()
 
         # 4. ส่ง world_sync ประจำทุกๆ 1.5 วินาที ให้ทุกห้องที่กำลังเล่น เพื่อการแทรคที่แม่นยำและเรียลไทม์เสมอ
         if now - last_sync >= 1.5:
@@ -6390,22 +6397,27 @@ def _bot_background_loop():
                 for r in ROOM_MANAGER.get_all_rooms():
                     if r.status == "playing":
                         broadcast_world_sync(room_id=r.id)
-            except Exception:
-                pass
+            except Exception as e:
+                import traceback
+                _BOT_LAST_ERROR = f"broadcast_world_sync: {e}"
+                traceback.print_exc()
 
         # 5. ตรวจสอบผู้เล่นที่ขาดการติดต่อเกิน 60 วินาที ให้บอท AI เข้าควบคุมแทนชั่วคราว และประมวลผล AI บอทสำหรับทุกห้อง
         try:
             check_disconnect_bot_takeovers()
-        except Exception:
-            pass
+        except Exception as e:
+            import traceback
+            _BOT_LAST_ERROR = f"check_disconnect_bot_takeovers: {e}"
+            traceback.print_exc()
         try:
             bot_ai_tick()
-        except Exception:
-            pass
+        except Exception as e:
+            import traceback
+            _BOT_LAST_ERROR = f"bot_ai_tick: {e}"
+            traceback.print_exc()
 
 
-_bot_thread = threading.Thread(target=_bot_background_loop, daemon=True)
-_bot_thread.start()
+ensure_bot_background_loop()
 
 
 if __name__ == "__main__":

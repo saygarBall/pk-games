@@ -230,10 +230,18 @@ class GameRoom:
         return _loot_get_active(x, y, items_list=self.ground_items)
 
     def spawn_ground_drop(self, x: int, y: int, is_boss: bool = False):
-        return _loot_spawn_drop(x, y, is_boss=is_boss, items_list=self.ground_items)
+        r_num = int((self.match_state or {}).get("round_num", 1) or 1)
+        return _loot_spawn_drop(x, y, is_boss=is_boss, items_list=self.ground_items, round_num=r_num)
 
     def spawn_drop(self, x: int, y: int, is_boss: bool = False):
         return self.spawn_ground_drop(x, y, is_boss=is_boss)
+
+    def refresh_ground_items_for_round(self, round_num=None):
+        """สุ่มวางปืน แม็กกาซีน และถุงเลือดชุดใหม่ทั่วแผนที่ตามระดับของรอบการแข่งขัน"""
+        if self.id in ("command_hq", "default"):
+            return
+        r_num = int(round_num if round_num is not None else ((self.match_state or {}).get("round_num", 1) or 1))
+        self.ground_items = get_initial_ground_spawns(round_num=r_num, map_name=self.map_name)
 
     def check_target_respawns(self):
         now = time.time()
@@ -245,12 +253,16 @@ class GameRoom:
 
     def reset_round(self, increment_round=True):
         self.touch()
-        return reset_new_round(self.players, match_state=self.match_state, increment_round=increment_round)
+        msg = reset_new_round(self.players, match_state=self.match_state, increment_round=increment_round)
+        self.refresh_ground_items_for_round(self.match_state.get("round_num", 1))
+        return msg
 
     def reset_match(self, reset_inventory=False):
         self.touch()
         from core.team_match import reset_match_state
-        return reset_match_state(self.players, match_state=self.match_state, reset_inventory=reset_inventory)
+        msg = reset_match_state(self.players, match_state=self.match_state, reset_inventory=reset_inventory)
+        self.refresh_ground_items_for_round(1)
+        return msg
 
     def check_victory(self):
         return check_team_elimination_victory(self.players, match_state=self.match_state)

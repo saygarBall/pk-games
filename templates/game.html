@@ -388,7 +388,7 @@
                     <button type="button" class="blind-btn blind-btn-rose" onclick="blindAct('blood_bag')" aria-label="ใช้ถุงเลือดเติมพลังชีวิต 200 ถึง 400 หน่วย ปุ่ม M">
                          ถุงเลือด (M)
                     </button>
-                    <button type="button" class="blind-btn blind-btn-emerald" onclick="blindAct('smart_action')" aria-label="ปุ่มแอ็กชันอัจฉริยะ ชุบชีวิตเพื่อน เก็บไอเทมบนพื้น หรือเปิดคลังแสง">
+                    <button type="button" class="blind-btn blind-btn-emerald" onclick="blindAct('smart_action')" aria-label="ปุ่มแอ็กชันอัจฉริยะ ชุบชีวิตเพื่อน เก็บไอเทมบนพื้น หรือเปิดเมนูออกปฏิบัติการ">
                          ชุบ/โต้ตอบ
                     </button>
                     <button type="button" class="blind-btn blind-btn-purple" onclick="blindAct('pickup')" aria-label="เก็บอาวุธหรือแม็กกาซีนบนพื้น ปุ่ม F">
@@ -472,8 +472,8 @@
                     <button type="button" class="blind-btn" onclick="openBotAndTeamMenu()" aria-label="จัดการบอทและทีม 4 ต่อ 4 ปุ่ม B">
                          บอท 4v4 (B)
                     </button>
-                    <button type="button" class="blind-btn" onclick="openQuickTacticalMenu()" aria-label="เปิดเมนูยุทธการและคลังแสง">
-                         คลังแสง
+                    <button type="button" class="blind-btn" onclick="openOperationsMainMenu()" aria-label="เปิดเมนูศูนย์บัญชาการ">
+                         ศูนย์บัญชาการ
                     </button>
                     <button type="button" class="blind-btn blind-btn-danger" onclick="blindAct('drop')" aria-label="ทิ้งอาวุธในมือลงพื้น ปุ่ม Delete">
                          ทิ้งปืนนี้
@@ -513,7 +513,6 @@
                         <button type="button" id="sighted-theme-btn" class="sighted-mini-tool-btn" onclick="if(window.Tactical3DRenderer) window.Tactical3DRenderer.cycleAtmosphere();" title="สลับบรรยากาศฉาก 3 มิติ">🌙 กลางคืน</button>
                         <button type="button" class="sighted-mini-tool-btn" onclick="toggleSightedFullscreen()"> เต็มจอ</button>
                         <button type="button" class="sighted-mini-tool-btn" onclick="openBotAndTeamMenu()"> ทีม 4v4</button>
-                        <button type="button" class="sighted-mini-tool-btn" onclick="openQuickTacticalMenu()"> คลังแสง</button>
                         <button type="button" id="sighted-mic-btn" class="sighted-mini-tool-btn mic-talk-btn" title="แตะเปิดไมค์ค้าง หรือกดค้างพูด (G)"><span class="mic-label">🎙️ ไมค์</span></button>
                         <button type="button" id="sighted-voice-ch-btn" class="sighted-mini-tool-btn" onclick="if(window.cycleVoiceChannel) window.cycleVoiceChannel();" title="สลับช่องพูดไมค์ (Shift+G)"><span id="sighted-voice-ch-label">📢 ทีม</span></button>
                     </div>

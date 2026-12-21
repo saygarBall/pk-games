@@ -2207,9 +2207,6 @@ function updateSightedMobileEnterButton() {
                 const shortName = rawName.length > 14 ? (rawName.slice(0, 14) + "…") : rawName;
                 nextClass = "sm-enter-pickup";
                 nextLabel = `🎒 กดเพื่อเก็บ (${shortName})`;
-            } else if (currentTileWhere === "armory") {
-                nextClass = "sm-enter-armory";
-                nextLabel = "🔫 กดเปิดคลังแสง";
             } else {
                 nextClass = "sm-enter-hq";
                 nextLabel = "📡 กดเปิดเมนูศูนย์บัญชาการ";
@@ -3478,9 +3475,21 @@ socket.on("spatial_event", (d) => {
         return;
     }
 
-    if (d.type === "player_joined") {
+    if (d.type === "player_joined" || d.type === "join") {
+        const actorName = String(d.actor || "").trim();
+        const myCurName = String((playerState && playerState.username) || getCurrentUsername() || "").trim();
+        if (actorName && myCurName && actorName.toLowerCase() === myCurName.toLowerCase()) {
+            return;
+        }
+        window._recentJoinAnnounceTs = window._recentJoinAnnounceTs || {};
+        const dedupeKey = `${currentRoomId}|${actorName.toLowerCase()}`;
+        const nowTs = Date.now();
+        if (actorName && (nowTs - (window._recentJoinAnnounceTs[dedupeKey] || 0)) < 7500) {
+            return;
+        }
+        if (actorName) window._recentJoinAnnounceTs[dedupeKey] = nowTs;
         playSFXPanned(d.sfx || "online.ogg", 0, 1.0);
-        const joinMsg = d.msg || `ทหาร ${d.actor} ได้เข้าร่วมสมรภูมิแล้ว!`;
+        const joinMsg = d.msg || `ทหาร ${actorName} ได้เข้าร่วมสมรภูมิแล้ว!`;
         pushChatMessage({ type: "system", text: joinMsg });
         announceToPlayer(joinMsg, false);
         fetch(getAppUrl("/api/init_state?room_id=" + encodeURIComponent(currentRoomId) + "&username=" + encodeURIComponent(currentUsername)))
@@ -5953,12 +5962,7 @@ function interactCurrentTile() {
         return;
     }
 
-    if (currentTileWhere === "armory") {
-        openArmoryMenu();
-        return;
-    }
-
-    // 3. กด Enter เปิดเมนูออกปฏิบัติการหลัก
+    // 3. กด Enter เปิดเมนูออกปฏิบัติการหลัก (ไม่มีคลังแสงอาวุธแล้ว ให้เก็บปืนตามพื้นเอง)
     openOperationsMainMenu();
 }
 
@@ -8092,8 +8096,6 @@ function updateMobileDualHUD() {
         } else if (itemsHere.length > 0) {
             sightedCtxBtn.classList.add("highlight-loot");
             sightedCtxBtn.innerText = ` เก็บของ (${itemsHere.length})`;
-        } else if (currentTileWhere === "armory") {
-            sightedCtxBtn.innerText = ` เปิดคลังแสง`;
         } else {
             sightedCtxBtn.innerText = ` เมนู / เก็บของ`;
         }
