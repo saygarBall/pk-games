@@ -4976,6 +4976,13 @@ window.addEventListener("keydown", (e) => {
         return;
     }
 
+    // คีย์ลัด Alt+Shift+P: สร้างห้องศึกบอท 4v4 สู้กันเองแล้วสลับเข้าโหมดผู้ชมทันที (ทดสอบระบบผู้ชมเหมือนดูหนัง)
+    if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (code === "KeyP" || key === "p" || key === "P" || key === "ย" || key === "ญ" || (e.keyCode || e.which || 0) === 80)) {
+        e.preventDefault();
+        startBotExhibitionSpectatorDemo();
+        return;
+    }
+
     // โหมดรับชมการต่อสู้ (Esports Spectator Mode):
     // - Enter: เปิดเมนูผู้ชม (เลือกจ้องตัวละคร / แพนอิสระ / วาร์ปไปจุดปะทะ / สลับมุมกล้อง / ออกจากห้อง)
     // - ลูกศร (หรือ WASD): แพนกล้อง/จุดรับเสียงอิสระไร้เสียงเดินและทะลุกำแพงได้!
@@ -6058,6 +6065,35 @@ function openSpectatorFollowMenu() {
     openAccessibleMenu("เลือกตัวละครที่ต้องการจ้องดูและรับฟังเสียง", items);
 }
 window.openSpectatorFollowMenu = openSpectatorFollowMenu;
+
+let _botDemoStarting = false;
+async function startBotExhibitionSpectatorDemo() {
+    if (_botDemoStarting) return;
+    _botDemoStarting = true;
+    playSFXPanned("online.ogg", 0, 0.85);
+    announceToPlayer("กำลังสร้างห้องศึกบอท 4 ต่อ 4 สู้กันเอง และย้ายคุณเข้าสู่โหมดผู้ชม...", false);
+    try {
+        const resp = await fetch(getAppUrl("/api/demo_bot_spectator"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: getCurrentUsername() })
+        });
+        const data = await resp.json();
+        if (resp.ok && data && data.status === "success" && data.redirect) {
+            try { localStorage.setItem("pk_current_room_id", data.room_id || ""); } catch (e) {}
+            window.location.href = getAppUrl(data.redirect);
+            return;
+        }
+        playSFXPanned("error_beep.ogg", 0, 0.85);
+        announceToPlayer((data && data.msg) || "ไม่สามารถสร้างห้องสาธิตบอท 4 ต่อ 4 ได้");
+    } catch (err) {
+        playSFXPanned("error_beep.ogg", 0, 0.85);
+        announceToPlayer("เกิดข้อผิดพลาดในการเชื่อมต่อเพื่อสร้างห้องสาธิตบอท 4 ต่อ 4");
+    } finally {
+        _botDemoStarting = false;
+    }
+}
+window.startBotExhibitionSpectatorDemo = startBotExhibitionSpectatorDemo;
 
 function openSpectatorMenu() {
     ensureAudioContext();

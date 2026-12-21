@@ -1806,6 +1806,96 @@ def api_join_room():
     })
 
 
+@app.route('/api/demo_bot_spectator', methods=['POST'])
+def api_demo_bot_spectator():
+    """
+    คีย์ลัด Alt+Shift+P: สร้างห้องศึกบอท 4v4 สู้กันเองแบบเรียลไทม์ (เหมือนดูหนัง/ถ่ายทอดสด Esports)
+    แล้วนำผู้เรียกเข้าสู่โหมดผู้ชม (Spectator) ทันทีโดยอัตโนมัติ
+    """
+    data = request.get_json(silent=True) or {}
+    username = sanitize_username(data.get("username") or session.get("username") or "", max_len=24)
+    if not username:
+        import uuid as _uuid
+        username = f"ผู้ชม_{_uuid.uuid4().hex[:4]}"
+    session["username"] = username
+
+    cleanup_player_from_other_battle_rooms(username, keep_room_id=None)
+
+    base_label = f"ศึกบอท 4v4 สาธิต ({username})"
+    room_name = base_label[:40]
+    existing_names = {r.name.strip().lower() for r in ROOM_MANAGER.get_all_rooms() if getattr(r, "name", None)}
+    suffix = 1
+    while room_name.strip().lower() in existing_names and suffix < 50:
+        suffix += 1
+        room_name = f"{base_label[:34]} #{suffix}"
+
+    room = ROOM_MANAGER.create_room(name=room_name, password="", creator=username)
+    room.is_bot_demo = True
+
+    with room.lock:
+        for tid in ("alpha", "bravo"):
+            while len(get_team_members(room.players, tid)) < MAX_TEAM_SIZE:
+                bot, _ = spawn_bot_for_team(tid, room_id=room.id)
+                if not bot:
+                    break
+        enforce_team_limits(room)
+        room.status = "playing"
+        room.reset_round(increment_round=False)
+        reset_room_ai_memory(room)
+        reset_room_hq_radio_state(room)
+
+        # เพิ่มผู้เรียกเข้าเป็นผู้ชม (Spectator) ในห้องสาธิตทันที
+        now_ts = time.time()
+        session["is_spectator"] = True
+        room.players[username] = {
+            "username": username,
+            "room_id": room.id,
+            "is_bot": False,
+            "is_spectator": True,
+            "team": "spectator",
+            "team_name": "โหมดรับชมการต่อสู้ (ผู้ชม)",
+            "map": getattr(room, "map_name", "mission_base.txt"),
+            "x": 50,
+            "y": 50,
+            "z": 0,
+            "angle": 0,
+            "level": 1,
+            "exp": 0,
+            "max_exp": 100,
+            "hp": 1000,
+            "max_hp": 1000,
+            "alive": True,
+            "downed_at": 0.0,
+            "kills": 0,
+            "deaths": 0,
+            "revives": 0,
+            "current_slot": "1",
+            "slots": create_default_slots(),
+            "ammo_pouch": {},
+            "blood_bags": 10,
+            "is_reloading": False,
+            "reload_end_time": 0.0,
+            "last_fire_time": 0.0,
+            "online": True,
+            "last_seen": now_ts,
+            "joined_at": now_ts,
+        }
+        room.touch()
+
+    session["room_id"] = room.id
+    session.modified = True
+    ensure_bot_background_loop()
+
+    target_redirect = url_for("game_page", room_id=room.id, username=username)
+    return jsonify({
+        "status": "success",
+        "room_id": room.id,
+        "room_name": room.name,
+        "role": "spectator",
+        "redirect": target_redirect,
+    })
+
+
 def broadcast_assembly_update(room, event_type="roster_update", actor="", sfx=None, msg=""):
     """ส่งอัปเดตสถานะห้องเตรียมพร้อม (Assembly Room) ให้ทุกคนในห้องแบบ Real-Time พร้อมเสียงและข้อความ"""
     if not room:
@@ -5650,8 +5740,9 @@ def _bot_ai_tick_for_room_locked(room):
     if room.match_state.get("round_over"):
         return
 
-    # หากห้องไม่มีผู้เล่นจริงอยู่ในห้อง ให้หยุดประมวลผล AI ชั่วคราวเพื่อประหยัด CPU
-    if room.get_counts()["players"] == 0:
+    # หากห้องไม่มีผู้เล่นจริงอยู่เลย (ยกเว้นห้องสาธิตบอท 4v4 ที่ยังมีผู้ชมออนไลน์อยู่) ให้หยุดประมวลผล AI ชั่วคราวเพื่อประหยัด CPU
+    r_counts = room.get_counts()
+    if r_counts["players"] == 0 and not (getattr(room, "is_bot_demo", False) and r_counts["spectators"] > 0):
         return
 
     bots = [
@@ -6406,6 +6497,8 @@ def on_heartbeat(data=None):
     p = room.players.get(req_username) or get_or_create_player(req_username, room_id=room.id)
     if p:
         mark_player_online(room, p, notify_takeover_release=True)
+        if getattr(room, "is_bot_demo", False) and p.get("is_spectator"):
+            room.touch()
 
     ms = room.match_state or {}
     emit("heartbeat_ack", {

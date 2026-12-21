@@ -90,6 +90,7 @@ class GameRoom:
         self.chat_history = []
         self.chat_counter = 0
         self.last_activity = time.time()
+        self.is_bot_demo = False
 
     def add_chat_message(self, sender: str, channel: str, message: str, team: str = None, map_name: str = None, audio_sfx: str = None):
         with self.lock:
@@ -413,12 +414,24 @@ class RoomManager:
                     p for p in players_vals
                     if not p.get("is_bot") and not p.get("is_spectator")
                 ]
+                online_spectators = [
+                    p for p in players_vals
+                    if p.get("is_spectator") and p.get("online", True) and (now - float(p.get("last_seen", 0.0) or 0.0) < 120.0)
+                ]
                 any_human_online = any(bool(p.get("online")) for p in human_fighters)
                 latest_human_seen = max((float(p.get("last_seen", 0.0) or 0.0) for p in human_fighters), default=0.0)
                 offline_elapsed = (now - latest_human_seen) if latest_human_seen > 0 else idle_time
 
                 reason = None
-                if ms.get("match_over"):
+                if getattr(r, "is_bot_demo", False):
+                    # ห้องสาธิตบอท 4v4 สำหรับผู้ชม: อยู่ได้ตลอดตราบเท่าที่ยังมีผู้ชมออนไลน์ และลบทันทีหลังผู้ชมออกหมด 20 วิ
+                    if not online_spectators and idle_time >= 20.0:
+                        reason = "bot_demo_no_spectators"
+                    elif ms.get("match_over"):
+                        ended_at = float(ms.get("match_over_at", 0.0) or 0.0) or r.last_activity
+                        if (now - ended_at) >= match_over_idle_sec:
+                            reason = "match_over_timeout"
+                elif ms.get("match_over"):
                     ended_at = float(ms.get("match_over_at", 0.0) or 0.0) or r.last_activity
                     if (now - ended_at) >= match_over_idle_sec:
                         reason = "match_over_timeout"
