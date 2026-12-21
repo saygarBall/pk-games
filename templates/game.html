@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ปฏิบัติการ ล่าฆ่า บ้า โหด - สมรภูมิออนไลน์</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ range(100000, 999999) | random }}">
+</head>
+<body role="application">
+    <!-- จุดรับโฟกัสเฉพาะสำหรับ Screen Reader (NVDA Auto Focus Mode) ปราศจากข้อความ HUD ลูก -->
+    <div id="sr-focus-anchor" role="application" tabindex="0" aria-label="สนามรบ พร้อมควบคุม" class="sr-focus-anchor"></div>
+
+    <!-- ช่องประกาศเสียงคู่สลับสำหรับ Screen Reader ทุกค่าย (NVDA / JAWS / Android TalkBack / iOS VoiceOver) -->
+    <div id="sr-live-a" class="sr-only" aria-live="assertive" aria-atomic="true" aria-relevant="additions text"></div>
+    <div id="sr-live-b" class="sr-only" aria-live="assertive" aria-atomic="true" aria-relevant="additions text"></div>
+
+    <div id="vfx-overlay" style="position:fixed; top:0; left:0; width:100vw; height:100vh; pointer-events:none; opacity:0; z-index:9000;" aria-hidden="true"></div>
+
+    <!-- =========================================================
+         แถบแจ้งเตือนเริ่มรอบถัดไปอัตโนมัติ (รอบ 1 - 4 พัก 30 วินาที)
+         (ใช้ aria-hidden="true" เพื่อไม่ให้เสียงนับถอยหลังแย่งคิว Screen Reader จาก #game-log)
+         ========================================================= -->
+    <div id="round-transition-banner" class="round-transition-banner" aria-hidden="true" style="display:none;">
+        <div id="round-transition-title" class="round-transition-title">จบรอบที่ 1/5: หน่วยรบพิเศษ ชนะรอบนี้!</div>
+        <div id="round-transition-score" class="round-transition-score">คะแนนรวม: ทหาร 1 - 0 ผู้ก่อการร้าย</div>
+        <div id="round-transition-timer" class="round-transition-timer">โปรดรอ กำลังเริ่มรอบถัดไปในอีก <span id="round-countdown-seconds">30</span> วินาที</div>
+    </div>
+
+    <!-- =========================================================
+         หน้าต่างตั้งค่าเริ่มต้นครั้งแรก (#first-time-setup-modal)
+         รองรับทั้งคีย์บอร์ด (NVDA/JAWS/Enter/Arrow) เมาส์ และการแตะบนมือถือ
+         ========================================================= -->
+    <div id="first-time-setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title" style="display:none;">
+        <div class="setup-top-bar">
+            <a id="setup-community-btn" class="community-back-btn" href="{{ community_url }}" aria-label="กลับสู่ชุมชน Games4All">
+                <span aria-hidden="true">←</span> กลับสู่ชุมชน
+            </a>
+        </div>
+
+        <div class="setup-modal-card">
+            <div class="setup-modal-badge" aria-hidden="true">TACTICAL DEPLOYMENT SETUP</div>
+            <h2 id="setup-modal-title">ปฏิบัติการ ล่าฆ่า บ้า โหด — ตั้งค่าเริ่มต้น</h2>
+            <p class="setup-modal-subtitle">ระบุชื่อทหารและเลือกโหมดการเล่นที่เหมาะกับอุปกรณ์ของคุณ</p>
+
+            <!-- ปุ่มคู่มือและวิธีเล่น (พับเก็บไว้เป็นค่าเริ่มต้น กดเพื่อขยายอ่าน) -->
+            <div class="setup-guide-accordion">
+                <button type="button" id="setup-guide-toggle" class="setup-guide-toggle" aria-expanded="false" aria-controls="setup-guide-content">
+                    <span class="setup-guide-toggle-left">📖 คู่มือและวิธีเล่น</span>
+                    <span id="setup-guide-chevron" class="setup-guide-chevron" aria-hidden="true">▼ กดเพื่อขยาย</span>
+                </button>
+                <div id="setup-guide-content" class="setup-guide-content" hidden>
+                    <div class="guide-section">
+                        <h3>🎯 เป้าหมายและกติกา 4v4</h3>
+                        <ul>
+                            <li>แบ่งเป็น 2 ฝ่าย: <strong>หน่วยรบพิเศษ</strong> ปะทะ <strong>ผู้ก่อการร้าย</strong> (ทีมละ 4 นาย พร้อมบอท AI อัจฉริยะเติมเต็มอัตโนมัติ)</li>
+                            <li>แข่งขันทั้งหมด <strong>5 รอบ</strong> ฝ่ายที่จัดการคู่ต่อสู้ครบก่อนชนะรอบนั้น</li>
+                            <li>เมื่อเพื่อนร่วมทีมหมดสติจะมี<strong>เสียงฝูงผึ้ง 3 มิติ</strong>นำทาง และรอครบ 60 วินาทีจึงวิ่งเข้าไปกด <strong>Enter</strong> หรือ <strong>F</strong> เพื่อชุบชีวิตได้</li>
+                        </ul>
+                    </div>
+                    <div class="guide-section">
+                        <h3>⌨️ ปุ่มควบคุมคอมพิวเตอร์ (คีย์บอร์ด &amp; Screen Reader)</h3>
+                        <ul>
+                            <li><strong>เดิน / หัน:</strong> ลูกศร <code>↑ ↓ ← →</code> หรือ <code>W A S D</code> เพื่อเดิน, <code>Q / E</code> หันซ้าย-ขวา</li>
+                            <li><strong>ต่อสู้ &amp; อาวุธ:</strong> <code>Space</code> ยิง/โจมตี, <code>1–6</code> เลือกสล็อตอาวุธ, <code>R</code> เติมกระสุน, <code>M</code> ใช้ถุงเลือด, <code>Delete</code> ทิ้งอาวุธ, <code>F</code> เก็บของ/ชุบเพื่อน</li>
+                            <li><strong>เรดาร์เสียง &amp; เมนู:</strong> <code>Enter</code> เปิดเมนูออกปฏิบัติการ/เก็บของ/ชุบเพื่อน, <code>P / I / V</code> แทรคคน/ของ/สถานที่, <code>D</code> ฟังเสียงบี๊บเช็คระยะ</li>
+                            <li><strong>สื่อสาร &amp; สั่งการทีม:</strong> <code>B</code> เมนูคำสั่งด่วน 6 รูปแบบพร้อมเสียงวิทยุ, <code>G</code> กดค้างพูดไมค์ (<code>Alt+G</code> เปิดไมค์ค้าง, <code>Shift+G</code> สลับช่อง ทีม/พื้นที่ 3D), <code>/</code> พิมพ์แชท (<code>\</code> สลับช่อง), <code>,</code> และ <code>.</code> ย้อนอ่านข้อความ</li>
+                            <li><strong>เช็คสถานะ:</strong> <code>C</code> พิกัดและทิศ, <code>H</code> พลังชีวิต, <code>Z</code> กระสุนรังเพลิง, <code>A</code> แม็กสำรอง, <code>O</code> คนออนไลน์ทั้งเกม, <code>Tab</code> สลับมุมกล้อง 3D</li>
+                        </ul>
+                    </div>
+                    <div class="guide-section">
+                        <h3>📱 โหมดมือถือคนตาบอด &amp; โหมดคนตาดี 3 มิติ</h3>
+                        <ul>
+                            <li><strong>มือถือคนตาบอด:</strong> ปุ่มกดขนาดใหญ่พิเศษ, แผ่นปัดนิ้วมือเดียว, รองรับแป้นพิมพ์บลูทูธ และปุ่มเปิดเสียงอ่านภาษาไทยในตัว (TTS)</li>
+                            <li><strong>มือถือคนตาดี 3 มิติ:</strong> จอยสติ๊กเดินแบบ RoV ด้านซ้าย, ลากนิ้วบนจอ 3D เพื่อหันมุมมอง, ปุ่มยิง/รีโหลด/Enter อัจฉริยะ และสล็อตอาวุธ 1–6 ด้านขวา (แตะค้างที่สล็อตเพื่อทิ้ง)</li>
+                        </ul>
+                    </div>
+                    <div class="guide-section">
+                        <h3>🎥 โหมดผู้ชม (Spectator Mode)</h3>
+                        <ul>
+                            <li>เลือกเข้าร่วมเป็นผู้ชมจากเมนูรายชื่อห้อง กด <code>Enter</code> เลือกจ้องผู้เล่น, <code>1–8</code> สลับตัวละคร, <code>ลูกศร</code> แพนกล้องไร้เสียงเดิน, <code>Space</code> วาร์ปไปจุดปะทะล่าสุด และ <code>Tab</code> สลับมุมกล้อง</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-field-group">
+                <label for="setup-name-input" class="setup-label">ชื่อทหาร (แสดงในสมรภูมิและรายชื่อทีม)</label>
+                <input type="text" id="setup-name-input" maxlength="24" autocomplete="off" placeholder="กรอกชื่อทหารของคุณ (สูงสุด 24 ตัวอักษร)" aria-required="true">
+                <div id="setup-name-error" class="setup-error-msg" role="alert" style="display:none;"></div>
+            </div>
+
+            <fieldset class="setup-mode-fieldset" role="radiogroup" aria-label="เลือกโหมดการเล่น">
+                <legend class="setup-label">เลือกโหมดการเล่น</legend>
+                <div class="setup-mode-grid">
+                    <label class="setup-mode-option" data-setup-mode="desktop">
+                        <input type="radio" name="setup-ui-mode" id="setup-mode-desktop" value="desktop" data-setup-mode="desktop">
+                        <span class="setup-mode-card">
+                            <span class="setup-mode-icon" aria-hidden="true">⌨️</span>
+                            <span class="setup-mode-text">
+                                <span class="setup-mode-name">คอมพิวเตอร์ (คีย์บอร์ดมาตรฐาน)</span>
+                                <span class="setup-mode-desc">ควบคุมเต็มรูปแบบด้วยคีย์บอร์ด พร้อมจอ 3 มิติ และรองรับ NVDA Auto Focus Mode</span>
+                            </span>
+                        </span>
+                    </label>
+
+                    <label class="setup-mode-option" data-setup-mode="blind_mobile">
+                        <input type="radio" name="setup-ui-mode" id="setup-mode-blind" value="blind_mobile" data-setup-mode="blind_mobile">
+                        <span class="setup-mode-card">
+                            <span class="setup-mode-icon" aria-hidden="true">🎧</span>
+                            <span class="setup-mode-text">
+                                <span class="setup-mode-name">มือถือโหมดคนตาบอด (เสียงนำทาง 3D)</span>
+                                <span class="setup-mode-desc">ปุ่มกดขนาดใหญ่พิเศษและแผ่นปัดนิ้วสั่งการ ออกแบบสำหรับ TalkBack / VoiceOver</span>
+                            </span>
+                        </span>
+                    </label>
+
+                    <label class="setup-mode-option" data-setup-mode="sighted_mobile">
+                        <input type="radio" name="setup-ui-mode" id="setup-mode-sighted" value="sighted_mobile" data-setup-mode="sighted_mobile">
+                        <span class="setup-mode-card">
+                            <span class="setup-mode-icon" aria-hidden="true">📱</span>
+                            <span class="setup-mode-text">
+                                <span class="setup-mode-name">มือถือโหมดคนตาดี 3 มิติ (จอเต็ม 3 โซน)</span>
+                                <span class="setup-mode-desc">จอสมรภูมิ 3D กว้างเต็มตา จอยสติ๊กเดินแบบ RoV ด้านซ้าย แผงยิงและสล็อต 1-6 ด้านขวา</span>
+                            </span>
+                        </span>
+                    </label>
+                </div>
+            </fieldset>
+
+            <button type="button" id="setup-confirm-btn" class="setup-confirm-btn">บันทึกและเข้าสู่สมรภูมิ (Enter)</button>
+            <p class="setup-footer-note">ระบบจะจดจำชื่อและโหมดนี้ไว้ หากต้องการเปลี่ยนภายหลังสามารถเปิดคู่มือหรือตั้งค่าโปรไฟล์ได้ตลอดเวลา</p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+          หน้าต่างสรุปผลการแข่งขัน 5 รอบ (#victory-modal)
+         รองรับทั้งการแตะบนมือถือ เมาส์ และคีย์บอร์ด/Screen Reader
+         ========================================================= -->
+    <div id="victory-modal" role="dialog" aria-modal="true" aria-labelledby="victory-title" style="display:none;">
+        <div class="victory-card" style="max-width:620px; max-height:90vh; overflow-y:auto;">
+            <div class="victory-trophy-icon" aria-hidden="true"></div>
+            <h2 id="victory-title">สรุปผลการแข่งขัน 5 รอบ (Match Summary)</h2>
+            <div id="victory-winner-banner" class="victory-winner-banner"> แชมป์เปี้ยน:  หน่วยรบพิเศษ ชนะเลิศ!</div>
+            <p id="victory-score-text" class="victory-score-text">คะแนนรวม 5 รอบ:  หน่วยรบพิเศษ 3 - 2  ผู้ก่อการร้าย</p>
+            <p id="victory-survivors-text" class="victory-survivors-text" style="display:none;">ผู้รอดชีวิต: -</p>
+
+            <!-- เหรียญรางวัลเกียรติยศหลังจบแมตช์ (MVP / มือปืน / หมอสนาม / First Blood) -->
+            <div id="victory-medals-row" class="victory-medals-row" style="display:none;"></div>
+
+            <!-- ตารางสรุปคะแนนผู้เล่นและบอททั้ง 8 นาย -->
+            <div id="victory-scoreboard-wrapper" style="margin:14px 0 20px 0; max-height:240px; overflow-y:auto; border:1px solid rgba(56,189,248,0.3); border-radius:10px; background:rgba(15,23,42,0.7);">
+                <table id="victory-scoreboard-table" style="width:100%; border-collapse:collapse; font-size:13px; text-align:left;">
+                    <thead style="background:rgba(30,41,59,0.95); position:sticky; top:0; z-index:2;">
+                        <tr style="border-bottom:1px solid #475569;">
+                            <th style="padding:8px 10px; color:#38bdf8;">ชื่อ / ฝ่าย</th>
+                            <th style="padding:8px 6px; text-align:center; color:#4ade80;">สังหาร</th>
+                            <th style="padding:8px 6px; text-align:center; color:#f87171;">ตาย</th>
+                            <th style="padding:8px 6px; text-align:center; color:#38bdf8;">ชุบ</th>
+                            <th style="padding:8px 6px; text-align:center; color:#fbbf24;">เลเวล</th>
+                        </tr>
+                    </thead>
+                    <tbody id="victory-scoreboard-body">
+                        <!-- รายชื่อผู้เล่นจะถูกแทรกที่นี่ผ่าน JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="victory-actions">
+                <button type="button" id="victory-btn-replay" class="victory-btn replay" onclick="playAgainNewRound()" aria-label="เริ่มการแข่งขันใหม่ 5 รอบใหม่ทันที กด Enter หรือกด 1">
+                     เริ่มการแข่งขัน 5 รอบใหม่ (กด Enter / 1)
+                </button>
+                <button type="button" id="victory-btn-lobby" class="victory-btn lobby" onclick="goBackToTeamLobby()" aria-label="กลับไปหน้าห้องจัดทีม 4 ต่อ 4 กด 2">
+                     กลับไปหน้าห้องจัดทีม (กด 2)
+                </button>
+                <button type="button" id="victory-btn-main-lobby" class="victory-btn" style="background:rgba(30,41,59,0.9); border:1.5px solid #38bdf8; color:#f8fafc;" onclick="goBackToMainLobby()" aria-label="กลับสู่ศูนย์บัญชาการทหาร กด 3">
+                     กลับศูนย์บัญชาการทหาร (กด 3)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-container">
+
+        <!-- =========================================================
+             แถบสลับโหมดการเล่นหลัก + ปุ่มกลับสู่ชุมชน (บนสุดด้านซ้าย) & คู่มือ
+             ========================================================= -->
+        <div id="ui-mode-bar" aria-hidden="true">
+            <a id="hq-community-btn" class="ui-mode-pill community-pill-inline" href="{{ community_url }}" aria-label="กลับสู่ชุมชน Games4All">
+                ← กลับสู่ชุมชน
+            </a>
+            <button type="button" id="hq-guide-btn" class="ui-mode-pill guide-pill-inline" onclick="openFirstTimeSetupModal({ expandGuide: true })" aria-label="เปิดคู่มือและวิธีเล่น">
+                📖 คู่มือและวิธีเล่น
+            </button>
+            <button type="button" id="mode-btn-blind" class="ui-mode-pill" onclick="setUIMode('blind_mobile')" aria-label="โหมดคนตาบอด สำหรับโทรศัพท์ ปุ่มกดขนาดใหญ่พิเศษและแผ่นปัดนิ้วสั่งการ">
+                 โหมดคนตาบอด
+            </button>
+            <button type="button" id="mode-btn-sighted" class="ui-mode-pill" onclick="setUIMode('sighted_mobile')" aria-label="โหมดคนตาดี 3 มิติ สำหรับโทรศัพท์ จอยสติ๊กและปุ่มยิงบนจอเต็มรูปแบบ">
+                 โหมดคนตาดี 3D
+            </button>
+            <button type="button" id="mode-btn-desktop" class="ui-mode-pill" onclick="setUIMode('desktop')" aria-label="โหมดคอมพิวเตอร์ คีย์บอร์ดมาตรฐาน">
+                 คอมพิวเตอร์
+            </button>
+        </div>
+
+        <!-- แถบแจ้งเตือนพิเศษสำหรับโหมดรับชมการต่อสู้ (Spectator Mode) -->
+        <div id="spectator-banner" role="region" aria-label="แถบสถานะโหมดรับชมการต่อสู้" style="display:none; background:rgba(15, 23, 42, 0.95); border:2px solid #38bdf8; border-radius:12px; padding:10px 16px; margin:8px 0; box-shadow:0 0 20px rgba(56, 189, 248, 0.35);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <div style="font-size:15px; font-weight:800; color:#38bdf8;">โหมดผู้ชมสมรภูมิ (Esports Observer)</div>
+                    <div style="font-size:12.5px; color:#cbd5e1;">Enter เลือกติดตามผู้เล่น | ลูกศร แพนกล้อง (ไร้เสียงเดิน) | Q/E หันมุมมอง | 1-8 จ้องผู้เล่น | Space วาร์ปจุดปะทะ | Tab สลับมุมกล้อง | C ฟังคะแนน</div>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                    <button type="button" class="victory-btn" style="width:auto; padding:6px 12px; margin:0; font-size:12.5px; background:#0284c7; border:1px solid #38bdf8; color:#fff;" onclick="if(window.openSpectatorMenu) window.openSpectatorMenu();" aria-label="เปิดเมนูผู้ชมเลือกติดตามผู้เล่น กด Enter">
+                        เมนูผู้ชม (Enter)
+                    </button>
+                    <button type="button" class="victory-btn" style="width:auto; padding:6px 12px; margin:0; font-size:12.5px; background:rgba(180,83,9,0.9); border:1px solid #f59e0b; color:#fef3c7;" onclick="if(window.spectatorJumpToLastAction) window.spectatorJumpToLastAction();" aria-label="วาร์ปกล้องไปจุดปะทะล่าสุด กด Space">
+                        จุดปะทะ (Space)
+                    </button>
+                    <button type="button" class="victory-btn" style="width:auto; padding:6px 12px; margin:0; font-size:12.5px; background:rgba(30,41,59,0.9); border:1px solid #94a3b8; color:#f8fafc;" onclick="if(window.spectatorSetFreeMode) window.spectatorSetFreeMode(true);" aria-label="สลับเป็นกล้องอิสระ กดเลข 0">
+                        กล้องอิสระ (0)
+                    </button>
+                    <button type="button" class="victory-btn" style="width:auto; padding:6px 12px; margin:0; font-size:12.5px; background:rgba(30,41,59,0.9); border:1px solid #38bdf8; color:#f8fafc;" onclick="goBackToMainLobby()" aria-label="ออกจากการรับชม กลับศูนย์บัญชาการทหาร">
+                        ออกจากการรับชม
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- กล่องประกาศสถานะบนหน้าจอ (เสียง Screen Reader แยกไปที่ #sr-live-a / #sr-live-b เพื่อรองรับทั้ง NVDA / TalkBack / VoiceOver 100%) -->
+        <div id="game-log" aria-hidden="true">
+            ระบบพร้อมปฏิบัติการ กดลูกศรเพื่อเดินทีละก้าว กด 1-6 เลือกอาวุธ กด Space ใช้อาวุธ
+        </div>
+        <div id="display-info" aria-label="พิกัดและทิศทางปัจจุบัน">กำลังซิงค์พิกัดสมรภูมิ...</div>
+
+        <!-- แถบแจ้งเตือนสถานะรอเริ่มการรบในแผนที่จริง (#waiting-match-banner) -->
+        <div id="waiting-match-banner" style="display:none; background:linear-gradient(90deg, rgba(15,23,42,0.95), rgba(30,58,138,0.95)); border:2px solid #38bdf8; border-radius:10px; padding:10px 16px; margin:8px auto; max-width:950px; box-shadow:0 0 20px rgba(56,189,248,0.3); z-index:90;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span style="font-size:24px;" aria-hidden="true">⏳</span>
+                    <div>
+                        <div id="waiting-banner-title" style="font-weight:bold; font-size:15px; color:#38bdf8;">แผนที่จริง — กำลังรอเจ้าของห้องเริ่มการรบ 4v4</div>
+                        <div id="waiting-banner-desc" style="font-size:13px; color:#cbd5e1;">สมาชิกสามารถเดินสำรวจแผนที่และซ้อมยิงได้ตามสบาย</div>
+                    </div>
+                </div>
+                <div id="waiting-banner-actions" style="display:flex; gap:8px;">
+                    <button type="button" id="waiting-start-match-btn" class="victory-btn replay" style="width:auto; padding:8px 16px; margin:0; font-size:13px; display:none;" onclick="if(window.hostStartMatchNow) window.hostStartMatchNow();" aria-label="เจ้าของห้องกดเริ่มการรบ 4v4 ทันที กด G หรือคลิกที่นี่">
+                         เริ่มการรบ 4v4 (กด G)
+                    </button>
+                    <button type="button" class="victory-btn lobby" style="width:auto; padding:8px 14px; margin:0; font-size:13px;" onclick="if(window.openOperationsMainMenu) window.openOperationsMainMenu();" aria-label="เปิดเมนูยุทธการจัดการทีม กด Enter">
+                         จัดการทีม (Enter)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- แถบสถานะ HUD สำหรับสายตา (แสดงในโหมดคอมพิวเตอร์) -->
+        <div id="visual-hud-bar" aria-hidden="true" style="display:flex;">
+            <div class="hud-top-row">
+                <div class="hud-player-info">
+                    <span id="hud-player-name" class="hud-name">ทหาร: {{ username }}</span>
+                    <span id="hud-level-badge" class="hud-level">⭐ Lv.1 (EXP: 0/100)</span>
+                    <span id="hud-weapon-badge" class="hud-job">อาวุธ: [1] มีดจู่โจม</span>
+                    <span id="hud-ammo-badge" class="hud-level">รังเพลิง: -</span>
+                </div>
+                <div class="hud-controls" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" id="hud-operations-btn" class="hud-toggle-btn" style="background:#0284c7; border:1px solid #38bdf8; color:#fff; font-weight:bold; cursor:pointer; padding:5px 12px; width:auto; margin:0;" onclick="if(window.openOperationsMainMenu) window.openOperationsMainMenu();" title="เปิดเมนูออกปฏิบัติการ สร้างทีม/เลือกทีม (Enter)">
+                         ออกปฏิบัติการ (Enter)
+                    </button>
+                    <span id="hud-online-badge" class="hud-gold"> ออนไลน์ในสมรภูมิ: 1 นาย</span>
+                    <button type="button" id="hud-mic-btn" class="hud-toggle-btn mic-talk-btn" style="position:static; padding:5px 10px; font-size:12px; width:auto; margin:0;" title="แตะเพื่อเปิด/ปิดไมค์ค้าง หรือกดค้างเพื่อพูด (G / Alt+G)">
+                        <span class="mic-label">🎙️ ไมค์ (G)</span>
+                    </button>
+                    <button type="button" id="hud-voice-ch-btn" class="hud-toggle-btn" style="position:static; padding:5px 10px; font-size:12px; width:auto; margin:0; background:rgba(30,41,59,0.9); border:1px solid #38bdf8; color:#bae6fd;" onclick="if(window.cycleVoiceChannel) window.cycleVoiceChannel();" title="สลับช่องพูดไมค์ ทีม/พื้นที่ 3D (Shift+G)">
+                        <span id="hud-voice-ch-label">📢 ทีม</span>
+                    </button>
+                    <button type="button" id="camera-mode-btn" class="hud-toggle-btn eye-mode-btn" style="position:static; padding:5px 10px; font-size:12px; width:auto; margin:0;" onclick="if(window.Tactical3DRenderer) window.Tactical3DRenderer.toggleCameraMode();" title="สลับมุมมองกล้อง 3D (Tab)">
+                        <span id="camera-mode-btn-text"> มุมมอง: FPS (บุคคลที่ 1)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="hud-bars-row">
+                <div class="hud-bar-group">
+                    <span class="bar-label">HP (H)</span>
+                    <div class="bar-track hp-track"><div id="hud-hp-fill" class="bar-fill hp-fill" style="width: 100%;"></div></div>
+                    <span id="hud-hp-text" class="bar-value">1000/1000</span>
+                    <button type="button" id="hud-blood-badge" class="hud-level" style="margin-left:10px; cursor:pointer; background:rgba(220,38,38,0.25); border:1px solid #ef4444; border-radius:6px; color:#fca5a5; padding:2px 8px; font-size:13px;" onclick="if(window.useBloodBag) window.useBloodBag();" title="กด M เพื่อใช้ถุงเลือดเติม HP"> ถุงเลือด: 10 ถุง (M)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             1. โหมดคนตาบอดสำหรับโทรศัพท์ (#blind-mobile-panel)
+                ออกแบบให้คนตาบอดใช้งานง่ายที่สุด ไม่ชนกันในแนวตั้ง
+             ========================================================= -->
+        <div id="blind-mobile-panel" role="region" aria-label="แผงควบคุมยุทธวิธีสำหรับคนตาบอดบนโทรศัพท์" style="display:none;">
+            <!-- ช่องควบคุมด้วยแป้นพิมพ์บลูทูธ (แก้ปัญหา VoiceOver QuickNav / TalkBack แย่งปุ่มลูกศรและตัวอักษร) -->
+            <div class="blind-bt-kbd-bar" role="group" aria-label="การควบคุมด้วยแป้นพิมพ์บลูทูธและเสียงอ่าน">
+                <input type="text" id="blind-bt-kbd-input" class="blind-bt-kbd-input"
+                       inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                       aria-label="ช่องควบคุมด้วยแป้นพิมพ์บลูทูธ แตะสองครั้งที่นี่เพื่อเปิดการควบคุมด้วยแป้นพิมพ์ กดลูกศรเดิน กด Q E หันตัว กด Space ยิง กด Enter เปิดเมนู"
+                       placeholder="⌨ แตะที่นี่เพื่อใช้แป้นพิมพ์บลูทูธ (ลูกศรเดิน / Space ยิง / Enter เมนู)">
+                <button type="button" id="blind-tts-toggle-btn" class="blind-submode-btn" onclick="toggleBlindBuiltInTTS()"
+                        aria-label="เปิดหรือปิดเสียงพูดอ่านในตัวภาษาไทย สำหรับกรณี Screen Reader บนโทรศัพท์ไม่อ่าน กด Shift บวก S">
+                    🔊 เสียงอ่านในตัว (TTS): ปิดอยู่ (แตะเปิดหาก Screen Reader ไม่อ่าน)
+                </button>
+            </div>
+            <div class="blind-top-bar">
+                <button type="button" id="blind-toggle-gesture-btn" class="blind-submode-btn" onclick="toggleBlindGesturePad()" aria-label="เปิดหรือปิดแผ่นสัมผัสปัดนิ้วสั่งการมือเดียว">
+                     เปิดแผ่นสัมผัสปัดนิ้วมือเดียว (ปัดเดิน / แตะยิง / แตะคู่เช็คระยะ)
+                </button>
+            </div>
+
+            <!-- แผ่นสัมผัสปัดนิ้วสั่งการมือเดียว (เปิด/ปิดได้) -->
+            <div id="blind-gesture-pad" role="application" tabindex="0" aria-label="แผ่นสัมผัสปัดนิ้วสั่งการ: ปัดขึ้นเดินหน้า ปัดลงถอยหลัง ปัดซ้ายหันซ้าย ปัดขวาหันขวา แตะ 1 ครั้งยิงอาวุธ แตะ 2 ครั้งเช็คระยะเป้าหมาย แตะค้างเติมกระสุน" style="display:none;">
+                <div class="blind-gesture-title"> พื้นที่ปัดนิ้วสั่งการด่วน (One-Hand Touchpad)</div>
+                <div class="blind-gesture-desc">
+                    • <b>ปัดขึ้น / ลง:</b> เดินหน้า / ถอยหลัง 1 ก้าว<br>
+                    • <b>ปัดซ้าย / ขวา:</b> หันซ้าย / หันขวา 90°<br>
+                    • <b>แตะ 1 ครั้ง:</b> ยิงอาวุธ | <b>แตะ 2 ครั้งติดกัน:</b> เช็คระยะ (D)<br>
+                    • <b>แตะค้าง:</b> เติมกระสุน (R)
+                </div>
+                <div id="blind-gesture-feedback" aria-hidden="true">แตะหรือปัดนิ้วในกรอบนี้ได้เลย</div>
+            </div>
+
+            <!-- หมวดที่ 1: เรดาร์เสียงและแทรคเป้าหมายด่วน -->
+            <div class="blind-section" role="group" aria-label="ระบบเรดาร์เสียงและแทรคเป้าหมายด่วน">
+                <div class="blind-section-label" aria-hidden="true"> 1. เรดาร์เสียง &amp; แทรคเป้าหมายด่วน</div>
+                <button type="button" class="blind-btn blind-btn-gold blind-btn-hero" onclick="blindAct('check_dist')" aria-label="เช็คระยะและทิศทางเป้าหมายที่แทรคอยู่ ปุ่ม D">
+                     เช็คระยะเป้าหมาย (D)
+                </button>
+                <div class="blind-grid-3">
+                    <button type="button" class="blind-btn blind-btn-cyan" onclick="blindQuickCycleTrack('player')" aria-label="แทรคคนใกล้สุดถัดไป ทั้งศัตรูและเพื่อนร่วมทีม">
+                         แทรคคน
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-cyan" onclick="blindQuickCycleTrack('item')" aria-label="แทรคอาวุธหรือกระสุนบนพื้นที่ใกล้สุดถัดไป">
+                         แทรคของ
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-cyan" onclick="blindQuickCycleTrack('location')" aria-label="แทรคสถานที่สำคัญถัดไป">
+                         แทรคจุด
+                    </button>
+                </div>
+            </div>
+
+            <!-- หมวดที่ 2: การเดินและหันทิศทาง + ปุ่มยิงตรงกลาง (ตาราง 3x3 ขนาดใหญ่พิเศษ) -->
+            <div class="blind-section" role="group" aria-label="ปุ่มเดินและหันทิศทาง">
+                <div class="blind-section-label" aria-hidden="true"> 2. เคลื่อนที่ &amp; ยิงปะทะ</div>
+                <div class="blind-dpad-grid">
+                    <button type="button" class="blind-btn blind-btn-turn" onclick="blindAct('turn_left')" aria-label="หันซ้าย 90 องศา">
+                        ↶ หันซ้าย
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-move" data-hold-move="forward" onclick="blindAct('forward')" aria-label="เดินหน้า 1 ก้าว">
+                        ⬆ เดินหน้า
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-turn" onclick="blindAct('turn_right')" aria-label="หันขวา 90 องศา">
+                        ↷ หันขวา
+                    </button>
+
+                    <button type="button" class="blind-btn blind-btn-move" data-hold-move="strafe_left" onclick="blindAct('strafe_left')" aria-label="ก้าวหลบซ้าย 1 ก้าว">
+                        ⬅ ก้าวซ้าย
+                    </button>
+                    <button type="button" id="blind-fire-btn" class="blind-btn blind-btn-fire" aria-label="ยิงอาวุธ แตะเพื่อยิง หรือกดค้างเพื่อยิงรัว">
+                         ยิงอาวุธ
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-move" data-hold-move="strafe_right" onclick="blindAct('strafe_right')" aria-label="ก้าวหลบขวา 1 ก้าว">
+                         ก้าวขวา
+                    </button>
+
+                    <button type="button" class="blind-btn blind-btn-turn" onclick="blindAct('face_north')" aria-label="หันหน้าไปทางทิศเหนือ">
+                         หันเหนือ
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-move" data-hold-move="backward" onclick="blindAct('backward')" aria-label="ถอยหลัง 1 ก้าว">
+                        ⬇ ถอยหลัง
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-turn" onclick="blindAct('turn_back')" aria-label="กลับหลังหัน 180 องศา">
+                         หันหลัง
+                    </button>
+                </div>
+            </div>
+
+            <!-- หมวดที่ 3: การรบ เติมกระสุน เก็บของ ชุบชีวิต และสลับอาวุธ 1-6 -->
+            <div class="blind-section" role="group" aria-label="การจัดการอาวุธ เก็บของ และชุบชีวิตเพื่อน">
+                <div class="blind-section-label" aria-hidden="true"> 3. อาวุธ เก็บของ &amp; ชุบชีวิตเพื่อน</div>
+                <div class="blind-grid-4">
+                    <button type="button" class="blind-btn blind-btn-amber" onclick="blindAct('reload')" aria-label="บรรจุกระสุนใส่ปืน ปุ่ม R">
+                         รีโหลด (R)
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-rose" onclick="blindAct('blood_bag')" aria-label="ใช้ถุงเลือดเติมพลังชีวิต 200 ถึง 400 หน่วย ปุ่ม M">
+                         ถุงเลือด (M)
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-emerald" onclick="blindAct('smart_action')" aria-label="ปุ่มแอ็กชันอัจฉริยะ ชุบชีวิตเพื่อน เก็บไอเทมบนพื้น หรือเปิดคลังแสง">
+                         ชุบ/โต้ตอบ
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-purple" onclick="blindAct('pickup')" aria-label="เก็บอาวุธหรือแม็กกาซีนบนพื้น ปุ่ม F">
+                         เก็บของ (F)
+                    </button>
+                </div>
+
+                <!-- สล็อตอาวุธ 1 ถึง 6 -->
+                <div class="blind-slot-grid" role="group" aria-label="เลือกสล็อตอาวุธ 1 ถึง 6">
+                    <button type="button" id="blind-slot-1" class="blind-btn blind-slot-btn active" onclick="blindSelectSlot('1')" aria-label="สล็อตอาวุธ 1 มีดจู่โจม">1: มีด</button>
+                    <button type="button" id="blind-slot-2" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('2')" aria-label="สล็อตอาวุธ 2 ปืนพก">2: ปืนพก</button>
+                    <button type="button" id="blind-slot-3" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('3')" aria-label="สล็อตอาวุธ 3">3: ว่าง</button>
+                    <button type="button" id="blind-slot-4" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('4')" aria-label="สล็อตอาวุธ 4">4: ว่าง</button>
+                    <button type="button" id="blind-slot-5" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('5')" aria-label="สล็อตอาวุธ 5">5: ว่าง</button>
+                    <button type="button" id="blind-slot-6" class="blind-btn blind-slot-btn" onclick="blindSelectSlot('6')" aria-label="สล็อตอาวุธ 6">6: ว่าง</button>
+                </div>
+            </div>
+
+            <!-- หมวดที่ 4: วิทยุสื่อสารทีม (Voice Chat & ข้อความ) -->
+            <div class="blind-section" role="group" aria-label="วิทยุสื่อสารทีมและอ่านข้อความย้อนหลัง">
+                <div class="blind-section-label" aria-hidden="true"> 4. วิทยุสื่อสารเสียงสด &amp; ข้อความทีม</div>
+                <div class="blind-grid-2">
+                    <button type="button" id="blind-ptt-hold-btn" class="blind-btn blind-btn-mic" aria-label="กดค้างเพื่อพูดวิทยุสื่อสารสดให้เพื่อนได้ยิน">
+                         กดค้างพูดไมค์สด
+                    </button>
+                    <button type="button" id="blind-ptt-latch-btn" class="blind-btn blind-btn-mic-latch" onclick="toggleBlindMicLatch()" aria-label="แตะเพื่อเปิดหรือปิดไมค์ค้าง สำหรับผู้ใช้โปรแกรมอ่านหน้าจอ TalkBack หรือ VoiceOver">
+                         แตะเปิดไมค์ค้าง: ปิด
+                    </button>
+                </div>
+                <button type="button" id="blind-voice-ch-btn" class="blind-btn" style="margin-top:8px;" onclick="if(window.cycleVoiceChannel) window.cycleVoiceChannel();" aria-label="สลับช่องพูดไมค์ ทีม หรือ พื้นที่ 3 มิติ ปุ่ม Shift บวก G">
+                    <span id="blind-voice-ch-label">📢 ทีม</span> (แตะสลับช่องพูดไมค์)
+                </button>
+                <div class="blind-grid-4" style="margin-top:8px;">
+                    <button type="button" class="blind-btn" onclick="blindAct('chat_prev')" aria-label="อ่านข้อความก่อนหน้า ปุ่มลูกน้ำ">
+                        ⏪ ก่อนหน้า
+                    </button>
+                    <button type="button" class="blind-btn" onclick="blindAct('chat_next')" aria-label="อ่านข้อความถัดไป ปุ่มจุด">
+                        ⏩ ถัดไป
+                    </button>
+                    <button type="button" class="blind-btn" onclick="blindAct('chat_latest')" aria-label="อ่านข้อความล่าสุด">
+                        ⏭ ล่าสุด
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-cyan" onclick="openChatForm()" aria-label="เปิดช่องพิมพ์ข้อความส่งเข้าทีม">
+                         พิมพ์แชท
+                    </button>
+                </div>
+            </div>
+
+            <!-- หมวดที่ 5: เช็คสถานะพิกัด เลือด กระสุน และเปิดเมนูเต็ม -->
+            <div class="blind-section" role="group" aria-label="เช็คสถานะทหารและเมนูยุทธการ">
+                <div class="blind-section-label" aria-hidden="true"> 5. เช็คสถานะ &amp; เมนูเต็ม</div>
+                <div class="blind-grid-4">
+                    <button type="button" class="blind-btn" onclick="blindAct('coords')" aria-label="เช็คพิกัดและทิศทางปัจจุบัน ปุ่ม C">
+                         พิกัด (C)
+                    </button>
+                    <button type="button" class="blind-btn" onclick="blindAct('hp')" aria-label="เช็คพลังชีวิต HP ปุ่ม H">
+                         เลือด (H)
+                    </button>
+                    <button type="button" class="blind-btn" onclick="blindAct('chamber')" aria-label="เช็คกระสุนในรังเพลิง ปุ่ม Z">
+                         รังเพลิง (Z)
+                    </button>
+                    <button type="button" class="blind-btn" onclick="blindAct('mag')" aria-label="เช็คแม็กกาซีนสำรอง ปุ่ม A">
+                         แม็ก (A)
+                    </button>
+                </div>
+                <div class="blind-grid-3" style="margin-top:8px;">
+                    <button type="button" class="blind-btn" onclick="openTrackPlayersMenu()" aria-label="เปิดเมนูรายชื่อคนทั้งหมดเพื่อเลือกแทรค ปุ่ม P">
+                         เมนูคน (P)
+                    </button>
+                    <button type="button" class="blind-btn" onclick="openTrackItemsMenu()" aria-label="เปิดเมนูรายการไอเทมบนพื้นทั้งหมด ปุ่ม I">
+                         เมนูของ (I)
+                    </button>
+                    <button type="button" class="blind-btn" onclick="openTrackLocationsMenu()" aria-label="เปิดเมนูสถานที่สำคัญทั้งหมด ปุ่ม V">
+                         สถานที่ (V)
+                    </button>
+                </div>
+                <div class="blind-grid-3" style="margin-top:8px;">
+                    <button type="button" class="blind-btn blind-btn-gold" onclick="if(window.openOperationsMainMenu) window.openOperationsMainMenu();" aria-label="เปิดเมนูออกปฏิบัติการ สร้างทีม หรือดูรายชื่อทีม ปุ่ม Enter" style="grid-column: span 3; font-weight: bold; background: #0284c7; border: 1px solid #38bdf8; color: #fff;">
+                         เมนูออกปฏิบัติการ / สร้างทีม / ดูรายชื่อทีม (Enter)
+                    </button>
+                    <button type="button" class="blind-btn" onclick="openBotAndTeamMenu()" aria-label="จัดการบอทและทีม 4 ต่อ 4 ปุ่ม B">
+                         บอท 4v4 (B)
+                    </button>
+                    <button type="button" class="blind-btn" onclick="openQuickTacticalMenu()" aria-label="เปิดเมนูยุทธการและคลังแสง">
+                         คลังแสง
+                    </button>
+                    <button type="button" class="blind-btn blind-btn-danger" onclick="blindAct('drop')" aria-label="ทิ้งอาวุธในมือลงพื้น ปุ่ม Delete">
+                         ทิ้งปืนนี้
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             2. หน้าจอแสดงผล 3D Tactical Shooter + HUD มือถือสำหรับคนตาดี
+                จัดวางแบบ Adaptive: แนวตั้งแยกส่วนไม่ชนกัน 100%, แนวนอนเป็น HUD เต็มจอ
+             ========================================================= -->
+        <div id="canvas-wrapper" aria-hidden="true" style="display:flex; flex-direction:column; align-items:center; width:100%; max-width:960px;">
+
+            <div id="viewport-3d-shell" style="position:relative; width:100%; border-radius:12px; overflow:hidden; border:2px solid rgba(56,189,248,0.45); box-shadow:0 0 32px rgba(2,132,199,0.28); background:#050914;">
+                <!-- WebGL 3D Canvas Container -->
+                <div id="viewport-3d" style="width:100%; height:100%;"></div>
+
+                <!-- แถบแจ้งเตือนผู้กำลังพูด Voice Chat แบบเรียลไทม์ -->
+                <div id="voice-speaking-indicator" class="voice-speaking-indicator" style="display:none;" aria-hidden="true"></div>
+
+                <!-- แถบข้อมูลสถานะด้านบน (มุมซ้ายบนของจอ 3D สไตล์ HUD ยุทธวิธี) -->
+                <div id="sighted-overlay-top-left" class="sighted-hud-element">
+                    <div class="sighted-status-card">
+                        <div class="sighted-status-row">
+                            <span id="sighted-hp-label" class="sighted-hp-pill"> 1000/1000</span>
+                            <span id="sighted-coords-label" class="sighted-coord-pill"> (50, 16) เหนือ</span>
+                        </div>
+                        <div class="sighted-hp-bar-outer">
+                            <div id="sighted-hp-bar-fill" class="sighted-hp-bar-inner" style="width:100%;"></div>
+                        </div>
+                        <div id="sighted-weapon-summary" class="sighted-weapon-line"> [1] มีดจู่โจม</div>
+                        <div id="sighted-match-pill" class="sighted-match-pill" style="display:none;">รอบ 1/5 • ทหาร 0 - 0 ผู้ก่อการร้าย</div>
+                    </div>
+                    <div class="sighted-top-tools">
+                        <button type="button" class="sighted-mini-tool-btn" onclick="if(window.Tactical3DRenderer) window.Tactical3DRenderer.toggleCameraMode();"> FPS/TPS</button>
+                        <button type="button" id="sighted-theme-btn" class="sighted-mini-tool-btn" onclick="if(window.Tactical3DRenderer) window.Tactical3DRenderer.cycleAtmosphere();" title="สลับบรรยากาศฉาก 3 มิติ">🌙 กลางคืน</button>
+                        <button type="button" class="sighted-mini-tool-btn" onclick="toggleSightedFullscreen()"> เต็มจอ</button>
+                        <button type="button" class="sighted-mini-tool-btn" onclick="openBotAndTeamMenu()"> ทีม 4v4</button>
+                        <button type="button" class="sighted-mini-tool-btn" onclick="openQuickTacticalMenu()"> คลังแสง</button>
+                        <button type="button" id="sighted-mic-btn" class="sighted-mini-tool-btn mic-talk-btn" title="แตะเปิดไมค์ค้าง หรือกดค้างพูด (G)"><span class="mic-label">🎙️ ไมค์</span></button>
+                        <button type="button" id="sighted-voice-ch-btn" class="sighted-mini-tool-btn" onclick="if(window.cycleVoiceChannel) window.cycleVoiceChannel();" title="สลับช่องพูดไมค์ (Shift+G)"><span id="sighted-voice-ch-label">📢 ทีม</span></button>
+                    </div>
+                    <!-- แถบสถานะเพื่อนร่วมทีม 4 นาย (Squad Bar สไตล์ PUBG / RoV — แสดงหลอดเลือด + นับถอยหลังชุบ 60 วินาที) -->
+                    <div id="squad-status-panel" class="squad-status-panel" style="display:none;">
+                        <div class="squad-panel-header">
+                            <span id="squad-panel-title">ทีมของคุณ</span>
+                            <span id="squad-panel-alive" class="squad-alive-pill">4/4</span>
+                        </div>
+                        <div id="team-order-badge" class="team-order-badge" style="display:none; font-size:0.72rem; font-weight:700; color:#fde047; background:rgba(15,23,42,0.88); border:1px solid rgba(250,204,21,0.5); border-radius:6px; padding:3px 7px; margin-bottom:5px; cursor:pointer;" onclick="handleKeyBAction()" title="แตะเพื่อเปลี่ยนคำสั่งด่วนยุทธวิธี (B)"></div>
+                        <div id="squad-members-list" class="squad-members-list"></div>
+                    </div>
+                </div>
+
+                <!-- เรดาร์ยุทธวิธี Mini-Map มุมขวาบน + ปุ่มบีคอน 3D ด่วน -->
+                <div id="mini-radar-box" style="position:absolute; top:8px; right:8px; z-index:25; display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+                    <div class="radar-frame-outer">
+                        <canvas id="game-canvas" width="136" height="136" style="display:block;"></canvas>
+                        <div id="radar-fow-badge" class="radar-fow-badge">FOG • เสียง</div>
+                    </div>
+                    <div class="sighted-hud-element sighted-radar-btns">
+                        <button type="button" class="sighted-radar-btn" onclick="blindQuickCycleTrack('player')" title="ชี้เป้าคนใกล้สุด"> คน</button>
+                        <button type="button" class="sighted-radar-btn" onclick="blindQuickCycleTrack('item')" title="ชี้เป้าไอเทมใกล้สุด"> ของ</button>
+                        <button type="button" class="sighted-radar-btn" onclick="blindQuickCycleTrack('location')" title="ชี้เป้าสถานที่"> จุด</button>
+                        <button type="button" class="sighted-radar-btn gold" onclick="checkTrackedDistance()" title="เช็คระยะเป้าหมาย (D)"> D</button>
+                        <button type="button" class="sighted-radar-btn" style="border-color:#facc15; color:#fde047;" onclick="handleKeyBAction()" title="คำสั่งด่วนยุทธวิธี (B)"> สั่ง B</button>
+                    </div>
+                </div>
+
+                <!-- พื้นที่ลากนิ้วหันกล้องเล็งเป้าฝั่งขวาสำหรับมือถือโหมดคนตาดี -->
+                <div id="sighted-touch-look-zone"></div>
+
+                <!-- เป้าเล็ง Crosshair กลางจอ -->
+                <div id="fps-crosshair" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); pointer-events:none; width:28px; height:28px; z-index:15;">
+                    <div style="position:absolute; top:13px; left:0; width:9px; height:2px; background:#00f0ff; box-shadow:0 0 6px #00f0ff;"></div>
+                    <div style="position:absolute; top:13px; right:0; width:9px; height:2px; background:#00f0ff; box-shadow:0 0 6px #00f0ff;"></div>
+                    <div style="position:absolute; top:0; left:13px; width:2px; height:9px; background:#00f0ff; box-shadow:0 0 6px #00f0ff;"></div>
+                    <div style="position:absolute; bottom:0; left:13px; width:2px; height:9px; background:#00f0ff; box-shadow:0 0 6px #00f0ff;"></div>
+                    <div style="position:absolute; top:12px; left:12px; width:4px; height:4px; border-radius:50%; background:#facc15;"></div>
+                </div>
+
+                <!-- เอฟเฟกต์ขอบจอมืด/แดงเมื่อบาดเจ็บหรือหมดสติ -->
+                <div id="viewport-damage-vignette" style="position:absolute; inset:0; pointer-events:none; transition:box-shadow 0.25s ease, background 0.35s ease; z-index:12;"></div>
+
+                <!-- แถบถ่ายทอดสด Esports 4v4 สำหรับผู้ชม (แสดงเฉพาะตอนเป็น Spectator ในโหมดคอมพิวเตอร์และคนตาดี 3D) -->
+                <div id="spectator-broadcast-hud" class="spectator-broadcast-hud" style="display:none;" aria-hidden="true">
+                    <div class="spec-hud-top">
+                        <div class="spec-team-col spec-team-alpha">
+                            <div class="spec-team-header alpha">หน่วยรบพิเศษ [1-4]</div>
+                            <div id="spec-alpha-list" class="spec-team-list"></div>
+                        </div>
+                        <div class="spec-center-box">
+                            <div id="spec-score-center" class="spec-score-center">รอบ 1/5 • ทหาร 0 - 0 ก่อการร้าย</div>
+                            <div id="spec-mode-pill" class="spec-mode-pill">กล้องอิสระ • (50, 50)</div>
+                            <div class="spec-quick-actions">
+                                <button type="button" class="spec-act-btn clash" onclick="if(window.spectatorJumpToLastAction) window.spectatorJumpToLastAction();" title="วาร์ปไปจุดปะทะล่าสุด (Space)">⚡ จุดปะทะ</button>
+                                <button type="button" class="spec-act-btn" onclick="if(window.spectatorSetFreeMode) window.spectatorSetFreeMode(true);" title="กล้องอิสระ (0)">🧭 อิสระ</button>
+                                <button type="button" class="spec-act-btn" onclick="if(window.spectatorCycleCameraView) window.spectatorCycleCameraView();" title="สลับมุมกล้อง TPS/FPS/โดรน (Tab)">🎥 มุมกล้อง</button>
+                                <button type="button" class="spec-act-btn menu" onclick="if(window.openSpectatorMenu) window.openSpectatorMenu();" title="เมนูผู้ชม (Enter)">📋 เมนู</button>
+                            </div>
+                        </div>
+                        <div class="spec-team-col spec-team-bravo">
+                            <div class="spec-team-header bravo">ผู้ก่อการร้าย [5-8]</div>
+                            <div id="spec-bravo-list" class="spec-team-list"></div>
+                        </div>
+                    </div>
+                    <!-- แผงแพนกล้องด่วนแบบแตะ (เหมาะสำหรับผู้ชมบนมือถือ/แท็บเล็ต แพนได้ทันทีไร้เสียงเดิน) -->
+                    <div class="spec-pan-dock">
+                        <button type="button" class="spec-pan-btn" onclick="if(window.spectatorTurnView) window.spectatorTurnView(-90);" title="หันซ้าย (Q)">↶</button>
+                        <button type="button" class="spec-pan-btn" onclick="if(window.spectatorPanMove) window.spectatorPanMove(-1, 0);" title="แพนซ้าย (←)">◀</button>
+                        <button type="button" class="spec-pan-btn" onclick="if(window.spectatorPanMove) window.spectatorPanMove(0, 1);" title="แพนเดินหน้า (↑)">▲</button>
+                        <button type="button" class="spec-pan-btn" onclick="if(window.spectatorPanMove) window.spectatorPanMove(0, -1);" title="แพนถอยหลัง (↓)">▼</button>
+                        <button type="button" class="spec-pan-btn" onclick="if(window.spectatorPanMove) window.spectatorPanMove(1, 0);" title="แพนขวา (→)">▶</button>
+                        <button type="button" class="spec-pan-btn" onclick="if(window.spectatorTurnView) window.spectatorTurnView(90);" title="หันขวา (E)">↷</button>
+                    </div>
+                </div>
+
+                <!-- แถบสล็อตอาวุธด่วน 1-6 (ลอยอยู่ตรงกลางล่างของจอ 3D สไตล์เกม AAA มองเห็นชัดเจน 100%) -->
+                <div id="sighted-weapon-dock" class="sighted-hud-element">
+                    <button type="button" id="sighted-slot-1" class="sighted-dock-slot active" onclick="blindSelectSlot('1')" title="สล็อต 1 มีด">
+                        <span class="slot-num">[1]</span><span class="slot-name">มีด</span>
+                    </button>
+                    <button type="button" id="sighted-slot-2" class="sighted-dock-slot" onclick="blindSelectSlot('2')" title="สล็อต 2 ปืนพก">
+                        <span class="slot-num">[2]</span><span class="slot-name">ปืนพก</span>
+                    </button>
+                    <button type="button" id="sighted-slot-3" class="sighted-dock-slot" onclick="blindSelectSlot('3')" title="สล็อต 3">
+                        <span class="slot-num">[3]</span><span class="slot-name">ว่าง</span>
+                    </button>
+                    <button type="button" id="sighted-slot-4" class="sighted-dock-slot" onclick="blindSelectSlot('4')" title="สล็อต 4">
+                        <span class="slot-num">[4]</span><span class="slot-name">ว่าง</span>
+                    </button>
+                    <button type="button" id="sighted-slot-5" class="sighted-dock-slot" onclick="blindSelectSlot('5')" title="สล็อต 5">
+                        <span class="slot-num">[5]</span><span class="slot-name">ว่าง</span>
+                    </button>
+                    <button type="button" id="sighted-slot-6" class="sighted-dock-slot" onclick="blindSelectSlot('6')" title="สล็อต 6">
+                        <span class="slot-num">[6]</span><span class="slot-name">ว่าง</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- แผงควบคุมหลัก 3 โซนสำหรับโหมดคนตาดี 3D บนมือถือ (#sighted-mobile-controls)
+                 Zone 2 (ซ้ายล่าง): จอยสติ๊กเดินแบบ RoV + ปุ่มหันซ้าย/ขวา (เปลี่ยนมุมมองตามทิศทันที)
+                 Zone 3 (ขวาล่าง): ปุ่มยิง/รีโหลด/แทรค/เติมเลือด + ปุ่ม Enter อัจฉริยะขนาดพอดี + สล็อตอาวุธ 1-6 -->
+            <div id="sighted-mobile-controls" class="sighted-hud-element" aria-hidden="true">
+                <!-- Zone 2: Bottom-Left RoV-Style Movement Joystick & Turn Controls -->
+                <div id="sighted-left-dock" class="sm-dock sm-left-dock sm-move-dock">
+                    <div class="sm-joy-layout" role="group" aria-label="จอยสติ๊กควบคุมการเดินและหันมุมมอง">
+                        <div id="sm-joystick-base" class="sm-joystick-base" aria-label="จอยสติ๊กเดินแบบ RoV ลากนิ้วเพื่อเดิน">
+                            <span class="sm-joy-dir sm-joy-n" aria-hidden="true">▲</span>
+                            <span class="sm-joy-dir sm-joy-s" aria-hidden="true">▼</span>
+                            <span class="sm-joy-dir sm-joy-w" aria-hidden="true">◄</span>
+                            <span class="sm-joy-dir sm-joy-e" aria-hidden="true">►</span>
+                            <div id="sm-joystick-knob" class="sm-joystick-knob"></div>
+                        </div>
+                        <div class="sm-turn-col" role="group" aria-label="ปุ่มหันมุมมองซ้ายขวา">
+                            <button type="button" id="sm-btn-turn-left" class="sm-btn sm-btn-turn" aria-label="หันซ้าย">↶ ซ้าย</button>
+                            <button type="button" id="sm-btn-turn-right" class="sm-btn sm-btn-turn" aria-label="หันขวา">ขวา ↷</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Zone 3: Bottom-Right Combat, Smart Dynamic Enter & Weapon Slots 1-6 -->
+                <div id="sighted-right-dock" class="sm-dock sm-right-dock sm-combat-dock">
+                    <div class="sm-right-top-bar">
+                        <button type="button" id="sm-btn-enter" class="sm-btn sm-btn-enter sm-enter-hq" aria-label="กดปุ่มนี้เพื่อเปิดเมนูศูนย์บัญชาการ">📡 กดเปิดเมนูศูนย์บัญชาการ</button>
+                    </div>
+                    <div class="sm-action-row" role="group" aria-label="ปุ่มต่อสู้และแทรคเป้าหมาย">
+                        <button type="button" id="sm-btn-fire" class="sm-btn sm-btn-fire" aria-label="ยิงอาวุธ">ยิง</button>
+                        <button type="button" id="sm-btn-reload" class="sm-btn sm-btn-reload" aria-label="เติมกระสุน รีโหลด">รีโหลด</button>
+                        <button type="button" id="sm-btn-track-person" class="sm-btn sm-btn-track" aria-label="แทรคคน">แทรคคน</button>
+                        <button type="button" id="sm-btn-track-item" class="sm-btn sm-btn-track" aria-label="แทรคไอเทม">แทรคของ</button>
+                        <button type="button" id="sm-btn-heal" class="sm-btn sm-btn-heal" aria-label="เติมเลือด ใช้ถุงเลือด">เติมเลือด</button>
+                    </div>
+                    <div class="sm-weapon-bar" role="group" aria-label="สล็อตอาวุธ 1 ถึง 6 แตะค้างเพื่อทิ้ง">
+                        <div class="sm-weapon-grid">
+                            <button type="button" id="sm-slot-1" class="sm-weapon-slot active" data-slot="1" aria-label="สล็อต 1 มีด แตะเลือก แตะค้างเพื่อทิ้ง">
+                                <span class="sm-slot-top"><span class="sm-slot-num">1</span><span class="sm-slot-ammo">-</span></span>
+                                <span class="sm-slot-name">มีด</span>
+                                <span class="sm-hold-bar" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" id="sm-slot-2" class="sm-weapon-slot" data-slot="2" aria-label="สล็อต 2 ปืนพก แตะเลือก แตะค้างเพื่อทิ้ง">
+                                <span class="sm-slot-top"><span class="sm-slot-num">2</span><span class="sm-slot-ammo">-</span></span>
+                                <span class="sm-slot-name">ปืนพก</span>
+                                <span class="sm-hold-bar" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" id="sm-slot-3" class="sm-weapon-slot empty" data-slot="3" aria-label="สล็อต 3 ว่าง แตะเลือก แตะค้างเพื่อทิ้ง">
+                                <span class="sm-slot-top"><span class="sm-slot-num">3</span><span class="sm-slot-ammo">-</span></span>
+                                <span class="sm-slot-name">ว่าง</span>
+                                <span class="sm-hold-bar" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" id="sm-slot-4" class="sm-weapon-slot empty" data-slot="4" aria-label="สล็อต 4 ว่าง แตะเลือก แตะค้างเพื่อทิ้ง">
+                                <span class="sm-slot-top"><span class="sm-slot-num">4</span><span class="sm-slot-ammo">-</span></span>
+                                <span class="sm-slot-name">ว่าง</span>
+                                <span class="sm-hold-bar" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" id="sm-slot-5" class="sm-weapon-slot empty" data-slot="5" aria-label="สล็อต 5 ว่าง แตะเลือก แตะค้างเพื่อทิ้ง">
+                                <span class="sm-slot-top"><span class="sm-slot-num">5</span><span class="sm-slot-ammo">-</span></span>
+                                <span class="sm-slot-name">ว่าง</span>
+                                <span class="sm-hold-bar" aria-hidden="true"></span>
+                            </button>
+                            <button type="button" id="sm-slot-6" class="sm-weapon-slot empty" data-slot="6" aria-label="สล็อต 6 ว่าง แตะเลือก แตะค้างเพื่อทิ้ง">
+                                <span class="sm-slot-top"><span class="sm-slot-num">6</span><span class="sm-slot-ammo">-</span></span>
+                                <span class="sm-slot-name">ว่าง</span>
+                                <span class="sm-hold-bar" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="sighted-control-hints" style="margin-top:8px; font-size:13px; color:#cbd5e1; background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:6px 14px; text-align:center; max-width:920px; width:100%;">
+                 <b>คีย์ลัด:</b> ลูกศร <b>↑ ↓ ← →</b> เดิน | <b>Q/E</b> หันซ้าย/ขวา | <b>Tab</b> สลับมุมมอง 3D (FPS/TPS) | <b>1-6</b> อาวุธ | <b>Space</b> ยิง | <b>M</b> ถุงเลือด | <b>G (ค้าง)</b> พูดไมค์สด | <b>/</b> แชททีม | <b>, . &lt; &gt;</b> อ่านข้อความ | <b>I/P/V/D</b> แทรค | <b>Enter</b> ชุบเพื่อน | <b>F</b> เก็บของ
+            </div>
+        </div>
+
+        <!-- ช่องพิมพ์ข้อความ (เปิดด้วยปุ่ม /) -->
+        <div id="chat-form-container" role="region" aria-label="ช่องพิมพ์ข้อความ" style="display:none; width:100%; max-width:540px; margin-top:10px; background:rgba(15,23,42,0.98); border:1.5px solid #38bdf8; border-radius:10px; padding:12px; z-index:99000;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <label id="chat-channel-label" for="chat-input" style="font-size:14px; color:#38bdf8; font-weight:600;">พิมพ์ข้อความ [ช่อง: ทีม] (กด \ เพื่อสลับช่อง):</label>
+                <button type="button" onclick="cycleSendChannel()" style="background:#0284c7; color:#fff; border:none; padding:3px 10px; border-radius:6px; font-size:12px; cursor:pointer;" title="กดปุ่ม \ บนคีย์บอร์ดเพื่อสลับช่องได้ทันที">สลับช่อง (\)</button>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="chat-input" maxlength="200" placeholder="พิมพ์ข้อความเข้าช่อง ทีม..." aria-label="พิมพ์ข้อความ" style="flex:1; padding:10px 12px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#f8fafc; font-size:16px;">
+                <button type="button" onclick="submitChatForm()" style="width:auto; margin:0; padding:10px 16px; border-radius:8px; background:#0284c7; color:#fff; border:none; cursor:pointer;">ส่ง (Enter)</button>
+                <button type="button" onclick="closeChatForm()" style="width:auto; margin:0; padding:10px 14px; border-radius:8px; background:#334155; color:#fff; border:none; cursor:pointer;">ยกเลิก (Esc)</button>
+            </div>
+        </div>
+
+        <!-- หน้าต่างเมนูโต้ตอบ (คลังแสง / รายชื่อทหารออนไลน์ / แชท) -->
+        <div id="menu-container" role="region" aria-label="เมนูคำสั่งยุทธการ">
+            <div class="menu-header-bar">
+                <h2 id="menu-title">เมนูยุทธการ</h2>
+                <button type="button" class="menu-close-top-btn" onclick="closeMenu()" aria-label="ปิดเมนู (Esc)" style="width:auto; margin:0;"> ปิด (Esc)</button>
+            </div>
+            <div id="menu-list"></div>
+        </div>
+
+        <div id="bottom-nav-links" aria-hidden="true" style="display:flex; gap:12px; margin-top:14px; width:100%; max-width:640px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" onclick="if(window.openOperationsMainMenu) window.openOperationsMainMenu();" id="operations-menu-btn" role="button" aria-label="เปิดเมนูออกปฏิบัติการ สร้างทีม หรือดูรายชื่อทีม (Enter)" style="margin-top:0; flex:1; min-width:180px; text-align:center; background:linear-gradient(135deg, #0284c7, #2563eb); border:1px solid #38bdf8; color:#ffffff; padding:10px; border-radius:8px; text-decoration:none; font-weight:700; cursor:pointer;"> เมนูออกปฏิบัติการ (Enter)</button>
+            <a href="/?hq=1" onclick="try{localStorage.removeItem('pk_current_room_id');}catch(e){}" id="hq-btn" role="button" aria-label="กลับห้องบัญชาการทหาร" style="margin-top:0; flex:1; min-width:160px; text-align:center; background:rgba(30,41,59,0.9); border:1px solid #38bdf8; color:#f8fafc; padding:10px; border-radius:8px; text-decoration:none; font-weight:700;"> ห้องบัญชาการทหาร</a>
+            <a href="{{ url_for('logout') }}" onclick="try{localStorage.removeItem('pk_current_room_id');}catch(e){}" id="logout-btn" role="button" aria-label="ถอนกำลังออกจากสมรภูมิ" style="margin-top:0; flex:1; min-width:140px; text-align:center;">ออกจากสมรภูมิ</a>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.1/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script>
+        window.APP_BASE = "";
+        window.MY_USERNAME = "{{ username }}";
+        window.ROOM_ID = "{{ room_id or 'default' }}";
+        window.ROOM_NAME = "{{ room_name or 'สมรภูมิหลัก' }}";
+        window.COMMUNITY_URL = {{ community_url | tojson }};
+        window.GOOGLE_USER = {{ google_user | tojson }};
+        window.GOOGLE_OAUTH_CONFIGURED = {{ 'true' if google_oauth_configured else 'false' }};
+    </script>
+    <script src="{{ url_for('static', filename='js/renderer3d.js') }}?v={{ range(100000, 999999) | random }}"></script>
+    <script src="{{ url_for('static', filename='js/game.js') }}?v={{ range(100000, 999999) | random }}"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Secrets & local environment
+.env
+.env.*
+data/google_users.json
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# Unrelated external projects & local binaries / temp scripts
+ff_projects/
+cloudflared.exe
+run_tunnel.py
+*.log
+*.tmp
+scratch/
+sounds/hq_radio_raw/

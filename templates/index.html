@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ปฏิบัติการ ล่าฆ่า บ้า โหด - ศูนย์จัดการและเตรียมพร้อมห้องสมรภูมิ</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.1/socket.io.js"></script>
+    <style>
+        .management-card {
+            background: rgba(10, 15, 28, 0.95);
+            border: 2px solid rgba(56, 189, 248, 0.45);
+            border-radius: 16px;
+            padding: 22px 26px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.85), 0 0 25px rgba(56, 189, 248, 0.2);
+            width: 100%;
+            max-width: 820px;
+            margin: 12px auto;
+            text-align: left;
+            color: #f8fafc;
+        }
+
+        .room-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid rgba(56, 189, 248, 0.3);
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .room-header-title h1 {
+            font-size: 22px;
+            color: #facc15;
+            margin: 0 0 4px 0;
+            text-shadow: 0 0 14px rgba(250, 204, 21, 0.4);
+        }
+
+        .room-header-title p {
+            color: #94a3b8;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .identity-bar {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1.5px solid rgba(56, 189, 248, 0.4);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .identity-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 14px;
+        }
+
+        .role-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .role-creator {
+            background: rgba(234, 179, 8, 0.2);
+            border: 1px solid #eab308;
+            color: #fde047;
+        }
+
+        .role-member {
+            background: rgba(56, 189, 248, 0.2);
+            border: 1px solid #38bdf8;
+            color: #7dd3fc;
+        }
+
+        .team-switch-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-switch-team {
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-switch-alpha {
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid #22c55e;
+            color: #86efac;
+        }
+
+        .btn-switch-alpha:hover {
+            background: #22c55e;
+            color: #0f172a;
+        }
+
+        .btn-switch-bravo {
+            background: rgba(148, 163, 184, 0.15);
+            border: 1px solid #71717a;
+            color: #e4e4e7;
+        }
+
+        .btn-switch-bravo:hover {
+            background: #71717a;
+            color: #ffffff;
+        }
+
+        .teams-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 680px) {
+            .teams-grid { grid-template-columns: 1fr; }
+        }
+
+        .team-box {
+            background: rgba(15, 23, 42, 0.85);
+            border-radius: 12px;
+            padding: 14px 16px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .team-box.alpha {
+            border: 2px solid #22c55e;
+            box-shadow: 0 0 18px rgba(34, 197, 94, 0.2);
+        }
+
+        .team-box.bravo {
+            background: rgba(10, 10, 14, 0.95);
+            border: 2px solid #71717a;
+            box-shadow: 0 0 18px rgba(0, 0, 0, 0.7);
+        }
+
+        .team-box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            padding-bottom: 8px;
+        }
+
+        .slot-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 12px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .slot-item {
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: rgba(30, 41, 59, 0.75);
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.15);
+        }
+
+        .team-box.bravo .slot-item {
+            background: rgba(24, 24, 27, 0.85);
+            border: 1px solid rgba(82, 82, 91, 0.35);
+        }
+
+        .slot-item.empty {
+            color: #64748b;
+            font-style: italic;
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px dashed rgba(148, 163, 184, 0.25);
+        }
+
+        .btn-kick {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+            padding: 3px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-kick:hover {
+            background: #ef4444;
+            color: #ffffff;
+        }
+
+        .btn-remove-bot {
+            background: rgba(148, 163, 184, 0.2);
+            border: 1px solid #94a3b8;
+            color: #cbd5e1;
+            padding: 3px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .btn-remove-bot:hover {
+            background: #64748b;
+            color: #ffffff;
+        }
+
+        .team-action-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        .mini-btn {
+            flex: 1;
+            padding: 7px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 6px;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            background: rgba(30, 41, 59, 0.9);
+            color: #f8fafc;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .mini-btn:hover, .mini-btn:focus {
+            background: rgba(56, 189, 248, 0.25);
+            outline: 2px solid #38bdf8;
+        }
+
+        .host-controls-panel {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1.5px solid rgba(234, 179, 8, 0.4);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+        }
+
+        .host-controls-header {
+            font-size: 13px;
+            font-weight: 700;
+            color: #facc15;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .host-btn-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="management-card" role="region" aria-label="ศูนย์จัดการและเตรียมพร้อมห้องสมรภูมิ ปฏิบัติการ ล่าฆ่า บ้า โหด">
+        <div style="display:inline-flex; align-items:center; gap:6px; font-family:monospace; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:#38bdf8; background:rgba(2,132,199,0.16); border:1px solid rgba(56,189,248,0.4); border-radius:6px; padding:3px 8px; margin-bottom:10px;">
+            <span style="width:7px; height:7px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e;"></span>
+            <span>TACTICAL NETWORK // ROOM ASSEMBLY 4v4</span>
+        </div>
+        <!-- 1. Room Header Bar -->
+        <div class="room-header-bar">
+            <div class="room-header-title">
+                <h1> {{ room_name or 'ห้องสมรภูมิ' }}</h1>
+                <p>รหัสห้อง: <b>{{ room_id or 'default' }}</b> | เจ้าของห้อง: <b id="display-creator-name" style="color:#facc15;">{{ creator or 'กำลังโหลด...' }}</b></p>
+            </div>
+            <a href="{{ url_for('index') }}" onclick="leaveRoomBeforeNavigate(event)" class="mini-btn" style="text-decoration:none; padding:8px 14px; width:auto; flex:initial; border-color:#38bdf8; display:inline-flex; align-items:center; gap:6px;">
+                 กลับโถงล็อบบี้รวม
+            </a>
+        </div>
+
+        <!-- กล่องแจ้งเตือนความเคลื่อนไหวในห้อง (เข้า/ออก/ย้ายทีม) แบบ Real-Time -->
+        <div id="assembly-alert-box" style="display:none; padding:10px 16px; border-radius:10px; margin-bottom:14px; font-weight:700; font-size:14px; transition: all 0.3s ease;" role="status"></div>
+
+        <!-- กล่องประกาศสำหรับ Screen Reader -->
+        <div id="lobby-sr-status" class="sr-only" aria-live="polite" aria-atomic="true">
+            ศูนย์จัดการห้องสมรภูมิ เตรียมพร้อมก่อนเข้าสู่การรบ
+        </div>
+
+        <!-- 2. Current Soldier Identity Bar -->
+        <div class="identity-bar" role="region" aria-label="สถานะนักรบของคุณ">
+            <div class="identity-info">
+                <span> รหัสเรียกขาน: <strong id="my-soldier-name" style="color:#38bdf8;">{{ username }}</strong></span>
+                <span id="my-role-badge" class="role-badge role-member">กำลังตรวจสอบ...</span>
+                <span>ฝ่าย: <strong id="my-team-label" style="color:#86efac;"> หน่วยรบพิเศษ</strong></span>
+            </div>
+            <div class="team-switch-btns">
+                <button type="button" class="btn-switch-team btn-switch-alpha" onclick="switchMyTeam('alpha')" aria-label="ย้ายไปสังกัดหน่วยรบพิเศษ สีเขียว">
+                     อยู่ฝ่ายรบพิเศษ
+                </button>
+                <button type="button" class="btn-switch-team btn-switch-bravo" onclick="switchMyTeam('bravo')" aria-label="ย้ายไปสังกัดผู้ก่อการร้าย สีดำ">
+                     อยู่ฝ่ายก่อการร้าย
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. Teams 4v4 Roster Grid -->
+        <div class="teams-grid" role="region" aria-label="รายชื่อสมาชิกทั้งสองฝ่าย">
+            <!-- ฝ่ายหน่วยรบพิเศษ -->
+            <div class="team-box alpha" role="region" aria-label="หน่วยรบพิเศษ สัญลักษณ์สีเขียว">
+                <div>
+                    <div class="team-box-header">
+                        <h3 id="alpha-header" style="margin:0; font-size:15px; color:#4ade80;"> หน่วยรบพิเศษ (0/4 นาย)</h3>
+                    </div>
+                    <ul id="alpha-slots" class="slot-list" aria-label="สล็อตสมาชิกหน่วยรบพิเศษ"></ul>
+                </div>
+                <div id="alpha-bot-controls" class="team-action-row" style="display:none;">
+                    <button type="button" class="mini-btn" onclick="lobbyAction('add_bot', 'alpha')" aria-label="เพิ่มบอทหน่วยรบพิเศษ 1 นาย" style="border-color:#22c55e;">
+                         เพิ่มบอทรบพิเศษ
+                    </button>
+                    <button type="button" class="mini-btn" onclick="lobbyAction('remove_bot', 'alpha')" aria-label="ลบบอทหน่วยรบพิเศษ 1 นาย">
+                         ลดบอทรบพิเศษ
+                    </button>
+                </div>
+            </div>
+
+            <!-- ฝ่ายผู้ก่อการร้าย -->
+            <div class="team-box bravo" role="region" aria-label="ผู้ก่อการร้าย สัญลักษณ์สีดำ">
+                <div>
+                    <div class="team-box-header">
+                        <h3 id="bravo-header" style="margin:0; font-size:15px; color:#e2e8f0;"> ผู้ก่อการร้าย (0/4 นาย)</h3>
+                    </div>
+                    <ul id="bravo-slots" class="slot-list" aria-label="สล็อตสมาชิกผู้ก่อการร้าย"></ul>
+                </div>
+                <div id="bravo-bot-controls" class="team-action-row" style="display:none;">
+                    <button type="button" class="mini-btn" onclick="lobbyAction('add_bot', 'bravo')" aria-label="เพิ่มบอทผู้ก่อการร้าย 1 นาย" style="border-color:#71717a;">
+                         เพิ่มบอทก่อการร้าย
+                    </button>
+                    <button type="button" class="mini-btn" onclick="lobbyAction('remove_bot', 'bravo')" aria-label="ลบบอทผู้ก่อการร้าย 1 นาย">
+                         ลดบอทก่อการร้าย
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Host Quick Controls (แสดงเฉพาะเมื่อเป็นเจ้าของห้อง) -->
+        <div id="host-controls-panel" class="host-controls-panel" style="display:none;" role="region" aria-label="เครื่องมือจัดการสำหรับเจ้าของห้อง">
+            <div class="host-controls-header">
+                <span> สิทธิ์เจ้าของห้องสมรภูมิ</span>
+                <span style="font-size:12px; font-weight:normal; color:#94a3b8;">(คุณสามารถจัดการบอทและผู้เล่นในห้องนี้ได้)</span>
+            </div>
+            <div class="host-btn-row">
+                <button type="button" class="mini-btn" onclick="lobbyAction('autofill_4v4')" style="background:rgba(16,185,129,0.25); border-color:#10b981; font-weight:bold;">
+                     เติมบอทให้ครบ 4 ต่อ 4 ทันที
+                </button>
+                <button type="button" class="mini-btn" onclick="lobbyAction('clear_bots')" style="background:rgba(239,68,68,0.15); border-color:#ef4444; color:#fca5a5;">
+                     ลบบอททั้งหมด (0 บอท)
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. Options & Start Game Button -->
+        <div style="margin-top: 10px; margin-bottom: 14px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; color:#cbd5e1;">
+                <input type="checkbox" id="autofill-checkbox" checked style="width:17px; height:17px;">
+                <span>หากยังมีสล็อตว่าง ให้ระบบเติมบอทอัตโนมัติให้ครบ 4 ต่อ 4 เมื่อเริ่มการรบ</span>
+            </label>
+        </div>
+
+        <div id="lobby-error" class="status-msg" role="alert" style="display:none; color:#f87171; margin-bottom:12px;"></div>
+
+        <button type="button" class="game-btn primary-btn" id="btn-start-game" onclick="startGameNow()" style="font-size: 17px; padding: 14px; width:100%; font-weight:800;" aria-label="เริ่มปฏิบัติการรบ เข้าสู่สมรภูมิ กด Enter">
+             เริ่มปฏิบัติการรบ / เข้าสู่สมรภูมิ (Enter)
+        </button>
+    </div>
+
+    <script>
+        const currentRoomId = "{{ room_id or 'default' }}";
+        const mySoldierNameEl = document.getElementById("my-soldier-name");
+        const myRoleBadgeEl = document.getElementById("my-role-badge");
+        const myTeamLabelEl = document.getElementById("my-team-label");
+        const displayCreatorNameEl = document.getElementById("display-creator-name");
+        const hostControlsPanel = document.getElementById("host-controls-panel");
+        const alphaBotControls = document.getElementById("alpha-bot-controls");
+        const bravoBotControls = document.getElementById("bravo-bot-controls");
+        const srStatusEl = document.getElementById("lobby-sr-status");
+        const lobbyErrorEl = document.getElementById("lobby-error");
+        const btnStartGame = document.getElementById("btn-start-game");
+        const autofillCheckbox = document.getElementById("autofill-checkbox");
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let myUsername = urlParams.get("username") || "{{ username or '' }}" || localStorage.getItem("pk_soldier_name") || "";
+        let myTeam = urlParams.get("team") || "alpha";
+        let isHost = false;
+
+        function playSfx(sfxName) {
+            if (!sfxName) return;
+            try {
+                const audio = new Audio(`/api/audio/${encodeURIComponent(sfxName)}`);
+                audio.volume = 0.85;
+                audio.play().catch(e => {
+                    console.warn("Audio play blocked or error:", e);
+                });
+            } catch (err) {
+                console.error("Audio error:", err);
+            }
+        }
+
+        let alertTimer = null;
+        function showAssemblyAlert(msg, type) {
+            const alertBox = document.getElementById("assembly-alert-box");
+            if (!alertBox || !msg) return;
+            if (alertTimer) clearTimeout(alertTimer);
+
+            if (type === "player_joined") {
+                alertBox.style.background = "rgba(34, 197, 94, 0.25)";
+                alertBox.style.border = "1.5px solid #22c55e";
+                alertBox.style.color = "#86efac";
+                alertBox.innerHTML = ` <b>${escapeHtml(msg)}</b>`;
+            } else if (type === "player_left") {
+                alertBox.style.background = "rgba(239, 68, 68, 0.25)";
+                alertBox.style.border = "1.5px solid #ef4444";
+                alertBox.style.color = "#fca5a5";
+                alertBox.innerHTML = ` <b>${escapeHtml(msg)}</b>`;
+            } else {
+                alertBox.style.background = "rgba(56, 189, 248, 0.25)";
+                alertBox.style.border = "1.5px solid #38bdf8";
+                alertBox.style.color = "#7dd3fc";
+                alertBox.innerHTML = `ℹ <b>${escapeHtml(msg)}</b>`;
+            }
+
+            alertBox.style.display = "block";
+            alertTimer = setTimeout(() => {
+                alertBox.style.display = "none";
+            }, 5000);
+        }
+
+        function leaveRoomBeforeNavigate(e) {
+            if (socket) {
+                socket.emit("leave_assembly_room", { room_id: currentRoomId, username: myUsername });
+            }
+            if (navigator.sendBeacon) {
+                navigator.sendBeacon(`/api/leave_room?room_id=${encodeURIComponent(currentRoomId)}&username=${encodeURIComponent(myUsername)}`);
+            }
+        }
+
+        // เชื่อมต่อ Socket.IO ประจำห้อง เพื่อรับสัญญาณคนเข้า/คนออก และเริ่มเกมพร้อมกันแบบ Real-Time
+        const socket = typeof io !== "undefined" ? io() : null;
+        if (socket) {
+            socket.on("connect", () => {
+                socket.emit("join_assembly_room", { room_id: currentRoomId, username: myUsername });
+            });
+
+            // มีคนเข้าห้อง, คนออกห้อง, หรือย้ายทีม (อัปเดตเรียลไทม์ทันที + เล่นเสียง + แจ้งเตือน)
+            socket.on("assembly_event", (data) => {
+                const isSelf = data.actor === myUsername;
+                if (data.sfx && (!isSelf || data.type !== "player_joined")) {
+                    playSfx(data.sfx);
+                }
+                if (data.msg) {
+                    announceLobby(data.msg);
+                    showAssemblyAlert(data.msg, data.type);
+                }
+                if (data.alpha_members && data.bravo_members) {
+                    renderTeamSlots("alpha-slots", "alpha-header", " หน่วยรบพิเศษ", data.alpha_members, true);
+                    renderTeamSlots("bravo-slots", "bravo-header", " ผู้ก่อการร้าย", data.bravo_members, false);
+                }
+            });
+
+            // เจ้าของห้องกดเริ่มเกม นำทุกคนในห้องเข้าสมรภูมิพร้อมกัน
+            socket.on("match_started", (data) => {
+                playSfx("online.ogg");
+                announceLobby("เจ้าของห้องกดเริ่มการรบแล้ว! กำลังเข้าสู่สมรภูมิรบพร้อมกัน...");
+                window.location.href = data.redirect || `/game?room_id=${encodeURIComponent(currentRoomId)}&username=${encodeURIComponent(myUsername)}`;
+            });
+        }
+
+        function announceLobby(msg) {
+            if (!srStatusEl || !msg) return;
+            srStatusEl.innerText = msg;
+        }
+
+        function renderTeamSlots(ulId, headerId, teamLabel, members, isAlpha) {
+            const ul = document.getElementById(ulId);
+            const hdr = document.getElementById(headerId);
+            if (hdr) hdr.innerText = `${teamLabel} (${members.length}/4 นาย)`;
+            if (!ul) return;
+            ul.innerHTML = "";
+
+            for (let i = 0; i < 4; i++) {
+                const li = document.createElement("li");
+                if (i < members.length) {
+                    const m = members[i];
+                    const isMe = m.username === myUsername;
+                    const isBot = m.is_bot;
+                    const isCreator = m.is_creator;
+
+                    li.className = "slot-item";
+                    let prefixIcon = isBot ? " [บอท]" : (isCreator ? " [หัวหน้า]" : " [ผู้เล่น]");
+                    let meTag = isMe ? " <b style='color:#facc15;'>(ตัวคุณ)</b>" : "";
+
+                    let btnHtml = "";
+                    if (isHost && !isMe) {
+                        if (isBot) {
+                            btnHtml = `<button type="button" class="btn-remove-bot" onclick="removeSpecificBot('${escapeHtml(m.username)}')"> ลบบอท</button>`;
+                        } else {
+                            btnHtml = `<button type="button" class="btn-kick" onclick="kickPlayer('${escapeHtml(m.username)}')"> เตะ</button>`;
+                        }
+                    }
+
+                    li.innerHTML = `
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <span>${prefixIcon} <b>${escapeHtml(m.username)}</b>${meTag}</span>
+                        </div>
+                        <div>${btnHtml}</div>
+                    `;
+                } else {
+                    li.className = "slot-item empty";
+                    li.innerText = `สล็อต ${i + 1}: (ว่าง)`;
+                }
+                ul.appendChild(li);
+            }
+        }
+
+        function escapeHtml(str) {
+            return (str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        async function fetchLobbyState() {
+            try {
+                const resp = await fetch("/api/lobby_state?room_id=" + encodeURIComponent(currentRoomId) + "&username=" + encodeURIComponent(myUsername));
+                const d = await resp.json();
+                if (d.status === "success") {
+                    if (d.curr_user && !myUsername) {
+                        myUsername = d.curr_user;
+                    }
+                    if (myUsername && mySoldierNameEl) {
+                        mySoldierNameEl.innerText = myUsername;
+                    }
+                    if (displayCreatorNameEl) {
+                        displayCreatorNameEl.innerText = d.creator || "ระบบ";
+                    }
+
+                    isHost = !!d.is_creator;
+                    if (myRoleBadgeEl) {
+                        if (isHost) {
+                            myRoleBadgeEl.className = "role-badge role-creator";
+                            myRoleBadgeEl.innerText = " คุณคือเจ้าของห้อง";
+                        } else {
+                            myRoleBadgeEl.className = "role-badge role-member";
+                            myRoleBadgeEl.innerText = " สมาชิกห้อง";
+                        }
+                    }
+
+                    if (hostControlsPanel) hostControlsPanel.style.display = isHost ? "block" : "none";
+                    if (alphaBotControls) alphaBotControls.style.display = isHost ? "flex" : "none";
+                    if (bravoBotControls) bravoBotControls.style.display = isHost ? "flex" : "none";
+
+                    // Check which team user is currently in
+                    const inAlpha = (d.alpha_members || []).some(m => m.username === myUsername);
+                    const inBravo = (d.bravo_members || []).some(m => m.username === myUsername);
+                    if (inAlpha) {
+                        myTeam = "alpha";
+                        if (myTeamLabelEl) {
+                            myTeamLabelEl.innerText = " หน่วยรบพิเศษ (สีเขียว)";
+                            myTeamLabelEl.style.color = "#86efac";
+                        }
+                    } else if (inBravo) {
+                        myTeam = "bravo";
+                        if (myTeamLabelEl) {
+                            myTeamLabelEl.innerText = " ผู้ก่อการร้าย (สีดำ)";
+                            myTeamLabelEl.style.color = "#e4e4e7";
+                        }
+                    }
+
+                    // หากห้องเข้าสู่สถานะ playing แล้ว ให้พาทุกคนเข้าสู่เกมพร้อมกันทันที (เป็น Fallback กรณี Socket หลุด)
+                    if (d.room_status === "playing") {
+                        announceLobby("เจ้าของห้องเริ่มการรบแล้ว! กำลังเข้าสู่สมรภูมิรบพร้อมกัน...");
+                        window.location.href = `/game?room_id=${encodeURIComponent(currentRoomId)}&username=${encodeURIComponent(myUsername)}`;
+                        return;
+                    }
+
+                    renderTeamSlots("alpha-slots", "alpha-header", " หน่วยรบพิเศษ", d.alpha_members || [], true);
+                    renderTeamSlots("bravo-slots", "bravo-header", " ผู้ก่อการร้าย", d.bravo_members || [], false);
+
+                    if (autofillCheckbox) {
+                        autofillCheckbox.disabled = !isHost;
+                    }
+
+                    if (btnStartGame) {
+                        if (isHost) {
+                            btnStartGame.disabled = false;
+                            btnStartGame.style.opacity = "1";
+                            btnStartGame.style.cursor = "pointer";
+                            btnStartGame.innerText = " เริ่มปฏิบัติการรบ 4v4 (เจ้าของห้องกดเริ่มเกม)";
+                            btnStartGame.removeAttribute("aria-disabled");
+                        } else {
+                            btnStartGame.disabled = true;
+                            btnStartGame.style.opacity = "0.65";
+                            btnStartGame.style.cursor = "not-allowed";
+                            btnStartGame.innerText = "⏳ กำลังรอเจ้าของห้องกดเริ่มปฏิบัติการรบ...";
+                            btnStartGame.setAttribute("aria-disabled", "true");
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error("Error fetching lobby state:", e);
+            }
+        }
+
+        async function switchMyTeam(targetTeam) {
+            if (myTeam === targetTeam) return;
+            myTeam = targetTeam;
+            announceLobby(`กำลังย้ายไปสังกัด ${targetTeam === 'alpha' ? 'หน่วยรบพิเศษ' : 'ผู้ก่อการร้าย'}...`);
+            await lobbyAction("join_or_update", targetTeam);
+        }
+
+        async function lobbyAction(action, team = null) {
+            const actTeam = team || myTeam;
+            try {
+                const resp = await fetch("/api/lobby_action", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        action,
+                        team: actTeam,
+                        username: myUsername,
+                        room_id: currentRoomId
+                    })
+                });
+                const d = await resp.json();
+                if (d.status === "success") {
+                    if (d.msg) announceLobby(d.msg);
+                    await fetchLobbyState();
+                } else if (d.msg) {
+                    alert(d.msg);
+                    announceLobby(d.msg);
+                }
+            } catch (e) {}
+        }
+
+        async function kickPlayer(targetUsername) {
+            if (!confirm(`คุณต้องการเตะผู้เล่น "${targetUsername}" ออกจากห้องใช่หรือไม่?`)) return;
+            try {
+                const resp = await fetch("/api/lobby_action", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        action: "kick_player",
+                        target_username: targetUsername,
+                        room_id: currentRoomId
+                    })
+                });
+                const d = await resp.json();
+                if (d.status === "success") {
+                    announceLobby(d.msg || `เตะ ${targetUsername} สำเร็จ`);
+                    await fetchLobbyState();
+                } else {
+                    alert(d.msg || "ไม่สามารถเตะผู้เล่นได้");
+                }
+            } catch (e) {}
+        }
+
+        async function removeSpecificBot(botName) {
+            try {
+                const resp = await fetch("/api/lobby_action", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        action: "remove_specific_bot",
+                        target_bot: botName,
+                        room_id: currentRoomId
+                    })
+                });
+                const d = await resp.json();
+                if (d.status === "success") {
+                    announceLobby(d.msg || `นำบอท ${botName} ออกแล้ว`);
+                    await fetchLobbyState();
+                }
+            } catch (e) {}
+        }
+
+        async function startGameNow() {
+            if (!isHost) {
+                alert("เฉพาะเจ้าของห้องเท่านั้นที่มีสิทธิ์กดเริ่มเกมครับ กรุณารอเจ้าของห้อง");
+                announceLobby("คุณเป็นสมาชิกห้อง กรุณารอเจ้าของห้องกดเริ่มการรบ");
+                return;
+            }
+
+            const autofill = document.getElementById("autofill-checkbox")?.checked ?? true;
+            if (lobbyErrorEl) lobbyErrorEl.style.display = "none";
+            announceLobby("เจ้าของห้องสั่งเริ่มการรบ! กำลังนำพลทุกคนเข้าสู่สมรภูมิ...");
+
+            try {
+                const resp = await fetch("/api/start_match", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        room_id: currentRoomId,
+                        username: myUsername,
+                        autofill_4v4: autofill
+                    })
+                });
+                const data = await resp.json();
+                if (data.status === "success" && data.redirect) {
+                    window.location.href = data.redirect;
+                } else {
+                    if (lobbyErrorEl) {
+                        lobbyErrorEl.style.display = "block";
+                        lobbyErrorEl.innerText = data.msg || "ไม่สามารถเริ่มเกมได้";
+                    }
+                    announceLobby(data.msg || "ไม่สามารถเริ่มเกมได้");
+                }
+            } catch (err) {
+                if (lobbyErrorEl) {
+                    lobbyErrorEl.style.display = "block";
+                    lobbyErrorEl.innerText = "เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์";
+                }
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", async () => {
+            await fetchLobbyState();
+            // ตรวจสอบอัปเดตสมาชิกและสถานะห้องทุกๆ 2 วินาที
+            setInterval(fetchLobbyState, 2000);
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.target.matches("button, input")) {
+                e.preventDefault();
+                if (isHost) {
+                    startGameNow();
+                } else {
+                    announceLobby("คุณเป็นสมาชิกห้อง กรุณารอเจ้าของห้องกดเริ่มการรบครับ");
+                }
+            }
+        });
+    </script>
+</body>
+</html>

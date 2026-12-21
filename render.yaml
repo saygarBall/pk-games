@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: pk-games-tactical-4v4
+    runtime: python
+    region: singapore
+    plan: free
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: gunicorn --worker-class gthread --workers 1 --threads 64 --timeout 120 --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: FLASK_SECRET_KEY
+        generateValue: true

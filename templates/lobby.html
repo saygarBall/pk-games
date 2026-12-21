@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ปฏิบัติการ ล่าฆ่า บ้า โหด - ศูนย์บัญชาการยุทธวิธี & โถงสมรภูมิออนไลน์</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        :root {
+            --bg-card: rgba(11, 17, 33, 0.96);
+            --border-card: rgba(56, 189, 248, 0.35);
+            --cyan-glow: #38bdf8;
+            --gold-glow: #facc15;
+            --emerald-glow: #22c55e;
+            --rose-glow: #f43f5e;
+            --amber-glow: #f97316;
+            --dark-surface: rgba(15, 23, 42, 0.85);
+            --dark-elevated: rgba(30, 41, 59, 0.7);
+        }
+
+        body {
+            background-color: #060911;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(14, 116, 144, 0.22) 0%, transparent 60%),
+                radial-gradient(circle at 15% 50%, rgba(34, 197, 94, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 60%, rgba(220, 38, 38, 0.08) 0%, transparent 40%),
+                linear-gradient(180deg, #060911 0%, #0a0f1d 50%, #050810 100%);
+            background-attachment: fixed;
+            color: #f1f5f9;
+            font-family: 'Sarabun', sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px 10px;
+            box-sizing: border-box;
+        }
+
+        .lobby-main-card {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border-card);
+            border-radius: 20px;
+            padding: 24px 28px;
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.88),
+                0 0 35px rgba(2, 132, 199, 0.18),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            width: 100%;
+            max-width: 980px;
+            margin: 10px auto;
+            text-align: left;
+            position: relative;
+            backdrop-filter: blur(18px);
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* 1. Header Command Section */
+        .lobby-header-bar {
+            border-bottom: 1.5px solid rgba(56, 189, 248, 0.25);
+            padding-bottom: 18px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .command-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: monospace;
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #38bdf8;
+            background: rgba(2, 132, 199, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            border-radius: 6px;
+            padding: 3px 8px;
+            margin-bottom: 6px;
+        }
+
+        .command-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+            animation: pulse-dot 1.8s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
+
+        .lobby-header-bar h1 {
+            font-size: 26px;
+            font-weight: 800;
+            margin: 0;
+            background: linear-gradient(135deg, #ffffff 0%, #facc15 65%, #f59e0b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 25px rgba(250, 204, 21, 0.35);
+            letter-spacing: 0.5px;
+        }
+
+        .lobby-header-bar p {
+            color: #94a3b8;
+            font-size: 13px;
+            margin: 4px 0 0 0;
+        }
+
+        /* Profile Button Card */
+        .soldier-profile-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.85) 100%);
+            border: 1.5px solid rgba(56, 189, 248, 0.45);
+            border-radius: 14px;
+            padding: 8px 16px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+            cursor: pointer;
+            text-align: left;
+            color: inherit;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+        }
+
+        .soldier-profile-btn:hover, .soldier-profile-btn:focus {
+            background: linear-gradient(135deg, rgba(2, 132, 199, 0.25) 0%, rgba(15, 23, 42, 0.95) 100%);
+            border-color: #38bdf8;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.45);
+            transform: translateY(-2px);
+            outline: none;
+        }
+
+        .profile-avatar-circle {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            border: 1.5px solid #38bdf8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+            flex-shrink: 0;
+        }
+
+        .profile-details {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .profile-name-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .profile-name-text {
+            color: #f8fafc;
+            font-weight: 800;
+            font-size: 15px;
+            letter-spacing: 0.3px;
+        }
+
+        .profile-mode-badge {
+            font-size: 11px;
+            color: #38bdf8;
+            background: rgba(56, 189, 248, 0.15);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 5px;
+            padding: 2px 7px;
+            font-weight: 600;
+        }
+
+        .profile-hint-text {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: color 0.18s;
+        }
+
+        .soldier-profile-btn:hover .profile-hint-text, .soldier-profile-btn:focus .profile-hint-text {
+            color: #38bdf8;
+        }
+
+        /* 2. Low-Profile Tactical Metrics Ribbon */
+        .metrics-ribbon {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 16px;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(56, 189, 248, 0.18);
+            border-radius: 10px;
+            padding: 8px 16px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            font-size: 13px;
+        }
+
+        .metric-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .metric-chip-icon {
+            font-size: 15px;
+        }
+
+        .metric-chip-label {
+            color: #94a3b8;
+        }
+
+        .metric-chip-val {
+            color: #f8fafc;
+            font-weight: 700;
+        }
+
+        .metric-chip-divider {
+            color: rgba(148, 163, 184, 0.3);
+            font-weight: bold;
+        }
+
+        /* 3. Streamlined Unified Action Toolbar */
+        .action-toolbar-unified {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            border-radius: 14px;
+            padding: 10px 14px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-create-room {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: #ffffff !important;
+            border: 1.5px solid #38bdf8 !important;
+            border-radius: 10px !important;
+            padding: 10px 20px !important;
+            font-size: 14px !important;
+            font-weight: 800 !important;
+            cursor: pointer;
+            box-shadow: 0 4px 18px rgba(2, 132, 199, 0.45);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            width: auto !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            white-space: nowrap;
+        }
+
+        .btn-create-room:hover, .btn-create-room:focus {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+            box-shadow: 0 6px 25px rgba(14, 165, 233, 0.65), 0 0 15px rgba(56, 189, 248, 0.5);
+            outline: none;
+            transform: translateY(-2px);
+        }
+
+        .search-box-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .search-box-wrap input {
+            width: 100%;
+            background: rgba(10, 15, 26, 0.9);
+            border: 1.5px solid rgba(56, 189, 248, 0.35);
+            border-radius: 8px;
+            padding: 8px 12px 8px 34px;
+            font-size: 13px;
+            color: #f8fafc;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+
+        .search-box-wrap input:focus {
+            outline: none;
+            border-color: #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+        }
+
+        .search-icon-label {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 14px;
+            color: #64748b;
+            pointer-events: none;
+        }
+
+        .filter-select-wrap {
+            min-width: 190px;
+        }
+
+        .room-filter-select {
+            width: 100%;
+            background: rgba(10, 15, 26, 0.95);
+            border: 1.5px solid rgba(56, 189, 248, 0.35);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #f8fafc;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        .room-filter-select:hover, .room-filter-select:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+        }
+
+        .room-filter-select option {
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 6px;
+        }
+
+        .btn-refresh-rooms {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1.5px solid rgba(148, 163, 184, 0.35);
+            color: #e2e8f0;
+            border-radius: 9px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .btn-refresh-rooms:hover, .btn-refresh-rooms:focus {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: #38bdf8;
+            color: #f8fafc;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+            outline: none;
+        }
+
+        .spin-icon {
+            display: inline-block;
+            transition: transform 0.4s ease;
+        }
+
+        .btn-refresh-rooms.spinning .spin-icon {
+            transform: rotate(360deg);
+        }
+
+        /* 4. Rooms Grid & Cards */
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+            gap: 18px;
+            margin-top: 10px;
+        }
+
+        .room-card {
+            background: linear-gradient(160deg, rgba(15, 23, 42, 0.95) 0%, rgba(10, 15, 28, 0.98) 100%);
+            border: 1.5px solid rgba(56, 189, 248, 0.3);
+            border-radius: 14px;
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+            overflow: hidden;
+        }
+
+        .room-card:hover, .room-card:focus-within {
+            border-color: #38bdf8;
+            box-shadow: 0 10px 30px rgba(56, 189, 248, 0.3), 0 0 18px rgba(56, 189, 248, 0.15);
+            transform: translateY(-3px);
+        }
+
+        .room-card-status-bar {
+            height: 3px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+        }
+
+        .room-card-status-bar.waiting {
+            background: linear-gradient(90deg, #22c55e, #10b981);
+            box-shadow: 0 0 8px #22c55e;
+        }
+
+        .room-card-status-bar.playing {
+            background: linear-gradient(90deg, #f97316, #ef4444);
+            box-shadow: 0 0 8px #f97316;
+        }
+
+        .room-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            gap: 8px;
+        }
+
+        .room-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: #f8fafc;
+            margin: 0 0 6px 0;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+
+        .room-badges-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        .badge-locked {
+            background: rgba(239, 68, 68, 0.18);
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+        }
+
+        .badge-public {
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid #10b981;
+            color: #6ee7b7;
+        }
+
+        .badge-waiting {
+            background: rgba(34, 197, 94, 0.18);
+            border: 1px solid #22c55e;
+            color: #86efac;
+        }
+
+        .badge-playing {
+            background: rgba(249, 115, 22, 0.22);
+            border: 1px solid #f97316;
+            color: #fdba74;
+            animation: pulse-orange 1.8s infinite;
+        }
+
+        /* Squad Comparison Visualizer in Card */
+        .squad-compare-box {
+            background: rgba(10, 15, 26, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin: 10px 0 14px 0;
+        }
+
+        .squad-compare-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .squad-compare-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .squad-team-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+        }
+
+        .squad-team-label.alpha { color: #86efac; }
+        .squad-team-label.bravo { color: #e4e4e7; }
+
+        .squad-slot-dots {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .slot-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: rgba(148, 163, 184, 0.25);
+            border: 1px solid rgba(148, 163, 184, 0.4);
+        }
+
+        .slot-dot.filled-alpha {
+            background: #22c55e;
+            border-color: #4ade80;
+            box-shadow: 0 0 6px rgba(34, 197, 94, 0.7);
+        }
+
+        .slot-dot.filled-bravo {
+            background: #71717a;
+            border-color: #d4d4d8;
+            box-shadow: 0 0 6px rgba(228, 228, 231, 0.5);
+        }
+
+        .room-meta-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12.5px;
+            color: #94a3b8;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed rgba(148, 163, 184, 0.2);
+        }
+
+        .btn-join-room {
+            width: 100% !important;
+            padding: 11px 14px !important;
+            font-size: 14px !important;
+            font-weight: 800 !important;
+            border-radius: 9px !important;
+            margin: 0 !important;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-spectate-room {
+            width: 100% !important;
+            padding: 8px 12px !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            border-radius: 8px !important;
+            margin-top: 6px !important;
+            background: rgba(15, 23, 42, 0.8) !important;
+            border: 1.5px solid rgba(56, 189, 248, 0.4) !important;
+            color: #7dd3fc !important;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-spectate-room:hover, .btn-spectate-room:focus {
+            background: rgba(56, 189, 248, 0.2) !important;
+            border-color: #38bdf8 !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+            outline: none;
+        }
+
+        /* 5. Inviting Empty State */
+        .empty-rooms-box {
+            text-align: center;
+            padding: 46px 20px;
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.7) 0%, rgba(10, 15, 26, 0.9) 100%);
+            border: 1.5px dashed rgba(56, 189, 248, 0.35);
+            border-radius: 16px;
+            grid-column: 1 / -1;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .empty-radar-icon {
+            font-size: 46px;
+            margin-bottom: 12px;
+            display: inline-block;
+            animation: pulse-dot 2.2s infinite;
+        }
+
+        .empty-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #facc15;
+            margin-bottom: 6px;
+        }
+
+        .empty-desc {
+            font-size: 14px;
+            color: #94a3b8;
+            max-width: 440px;
+            margin: 0 auto 18px auto;
+            line-height: 1.5;
+        }
+
+        /* 6. Modals Enhancement */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.88);
+            backdrop-filter: blur(10px);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+
+        .modal-card {
+            background: linear-gradient(170deg, rgba(15, 23, 42, 0.98) 0%, rgba(8, 12, 22, 0.99) 100%);
+            border: 2px solid #38bdf8;
+            border-radius: 18px;
+            box-shadow: 
+                0 25px 60px rgba(0, 0, 0, 0.95),
+                0 0 35px rgba(56, 189, 248, 0.35);
+            max-width: 540px;
+            width: 100%;
+            padding: 26px 28px;
+            box-sizing: border-box;
+            color: #f8fafc;
+            text-align: left;
+            animation: modalFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.94); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-card h2 {
+            margin: 0 0 6px 0;
+            color: #facc15;
+            font-size: 22px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-card p {
+            margin: 0 0 18px 0;
+            color: #94a3b8;
+            font-size: 13.5px;
+            line-height: 1.45;
+        }
+
+        .modal-input-group {
+            margin-bottom: 16px;
+        }
+
+        .modal-input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #38bdf8;
+            margin-bottom: 6px;
+        }
+
+        .modal-input-group input, .modal-input-group select {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 9px;
+            background: #070c18;
+            border: 1.5px solid rgba(56, 189, 248, 0.4);
+            color: #f8fafc;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: all 0.2s ease;
+        }
+
+        .modal-input-group input:focus, .modal-input-group select:focus {
+            outline: none;
+            border-color: #facc15;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.45);
+        }
+
+        .modal-input-desc {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px 16px !important;
+            font-size: 14.5px !important;
+            font-weight: 800 !important;
+            border-radius: 9px !important;
+            margin: 0 !important;
+            cursor: pointer;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .modal-error {
+            background: rgba(239, 68, 68, 0.18);
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            color: #fca5a5;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 14px;
+            display: none;
+        }
+
+        /* Team Selection Cards in Modal */
+        .team-select-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .team-choice-btn {
+            background: rgba(15, 23, 42, 0.95);
+            border-radius: 12px;
+            padding: 16px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 120px;
+        }
+
+        .team-choice-btn.alpha {
+            border: 2px solid #22c55e;
+            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.2);
+        }
+
+        .team-choice-btn.alpha:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(21, 128, 61, 0.35) 100%);
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .team-choice-btn.bravo {
+            border: 2px solid #71717a;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+            background: #09090b;
+        }
+
+        .team-choice-btn.bravo:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(63, 63, 70, 0.3) 0%, rgba(24, 24, 27, 0.9) 100%);
+            border-color: #e4e4e7;
+            box-shadow: 0 0 20px rgba(228, 228, 231, 0.35);
+            transform: translateY(-2px);
+        }
+
+        .team-choice-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        @media (max-width: 640px) {
+            .lobby-main-card { padding: 18px 16px; }
+            .action-toolbar-unified { flex-direction: column; align-items: stretch; }
+            .filter-select-wrap { width: 100%; }
+            .rooms-grid { grid-template-columns: 1fr; }
+            .team-select-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div style="max-width:980px; margin:0 auto 10px auto; display:flex; justify-content:flex-start; align-items:center; gap:10px; flex-wrap:wrap;">
+        <a id="lobby-community-btn" class="community-back-btn" href="{{ community_url }}" aria-label="กลับสู่ชุมชน Games4All">
+            <span aria-hidden="true">←</span> กลับสู่ชุมชน
+        </a>
+    </div>
+
+    <div class="lobby-main-card" role="region" aria-label="ศูนย์บัญชาการและโถงรวมสมรภูมิออนไลน์ ปฏิบัติการ ล่าฆ่า บ้า โหด">
+        <!-- ปุ่มคู่มือและวิธีเล่น (พับเก็บไว้เป็นค่าเริ่มต้น กดเพื่อขยายอ่าน) -->
+        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+            <button type="button" id="lobby-guide-toggle" class="setup-guide-toggle" aria-expanded="false" aria-controls="lobby-guide-content" onclick="(function(btn){var c=document.getElementById('lobby-guide-content');var open=btn.getAttribute('aria-expanded')==='true';btn.setAttribute('aria-expanded',String(!open));if(c)c.hidden=open;var ch=document.getElementById('lobby-guide-chevron');if(ch)ch.textContent=open?'▼ กดเพื่อขยาย':'▲ กดเพื่อย่อ';})(this)">
+                <span class="setup-guide-toggle-left">📖 คู่มือและวิธีเล่น</span>
+                <span id="lobby-guide-chevron" class="setup-guide-chevron" aria-hidden="true">▼ กดเพื่อขยาย</span>
+            </button>
+            <div id="lobby-guide-content" class="setup-guide-content" hidden>
+                <div class="guide-section">
+                    <h3>🎯 วิธีเล่นฉบับย่อ</h3>
+                    <ul>
+                        <li>แข่งขัน 4v4 ทั้งหมด 5 รอบ ระหว่างหน่วยรบพิเศษและผู้ก่อการร้าย พร้อมบอท AI อัจฉริยะ</li>
+                        <li><strong>คีย์บอร์ด:</strong> ลูกศร/WASD เดิน, Q/E หัน, Space ยิง, 1–6 อาวุธ, R เติมกระสุน, M เติมเลือด, F เก็บของ/ชุบเพื่อน, Enter เมนู, P/I/V/D แทรคเสียง 3 มิติ, B คำสั่งด่วนทีม</li>
+                        <li><strong>โหมดผู้ชม:</strong> กด Enter เลือกจ้องผู้เล่น, 1–8 สลับคน, ลูกศรแพนกล้องไร้เสียง, Space วาร์ปจุดปะทะ</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. Top Command Header Bar -->
+        <div class="lobby-header-bar">
+            <div>
+                <div class="command-tag">
+                    <span class="command-dot"></span>
+                    <span>TACTICAL COMBAT NETWORK // LOBBY</span>
+                </div>
+                <h1> ปฏิบัติการ ล่าฆ่า บ้า โหด</h1>
+                <p>ศูนย์บัญชาการยุทธวิธี &amp; โถงรวมสมรภูมิออนไลน์ 4v4</p>
+            </div>
+            
+            <button type="button" id="soldier-profile-btn" class="soldier-profile-btn" onclick="openLoginModal(false)" aria-label="ข้อมูลทหาร คลิกเพื่อเปลี่ยนรหัสเรียกขานหรือเปลี่ยนโหมดการควบคุม">
+                <div class="profile-avatar-circle" aria-hidden="true"></div>
+                <div class="profile-details">
+                    <div class="profile-name-row">
+                        <span id="display-soldier-name" class="profile-name-text">-</span>
+                        <span id="display-ui-mode" class="profile-mode-badge">กำลังโหลด...</span>
+                    </div>
+                    <div class="profile-hint-text">
+                        <span id="display-profile-hint"> คลิกเพื่อเปลี่ยนรหัสเรียกขาน / เปลี่ยนโหมดควบคุม</span>
+                    </div>
+                </div>
+            </button>
+        </div>
+
+        <!-- กล่องประกาศความเคลื่อนไหวสำหรับ Screen Reader -->
+        <div id="lobby-live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+        <!-- 2. Live Tactical Metrics Ribbon (Compact & Airy HUD) -->
+        <div class="metrics-ribbon" role="region" aria-label="สถานะเซิร์ฟเวอร์และกำลังพล">
+            <div class="metric-chip">
+                <span class="metric-chip-icon" aria-hidden="true"></span>
+                <span class="metric-chip-label">ห้องสมรภูมิ:</span>
+                <strong id="stat-rooms-count" class="metric-chip-val">0 ห้อง</strong>
+            </div>
+            <div class="metric-chip-divider" aria-hidden="true">•</div>
+            <div class="metric-chip">
+                <span class="metric-chip-icon" aria-hidden="true"></span>
+                <span class="metric-chip-label">กำลังพล:</span>
+                <strong id="stat-fighters-count" class="metric-chip-val">0 นาย</strong>
+            </div>
+            <div class="metric-chip-divider" aria-hidden="true">•</div>
+            <div class="metric-chip">
+                <span class="metric-chip-icon" aria-hidden="true"></span>
+                <span class="metric-chip-label">ระบบรบ:</span>
+                <strong id="stat-system-status" class="metric-chip-val" style="color:#fde047;">4v4 เกาะมรณะ พร้อมรบ</strong>
+            </div>
+        </div>
+
+        <!-- 3. Streamlined Unified Action Toolbar -->
+        <div class="action-toolbar-unified" role="region" aria-label="แถบจัดการและค้นหาห้องสมรภูมิ">
+            <!-- Left: Primary Action -->
+            <button type="button" class="btn-create-room" onclick="openCreateRoomModal()" aria-label="สร้างห้องสมรภูมิใหม่">
+                <span style="font-size:17px;" aria-hidden="true"></span>
+                <span>สร้างห้องใหม่</span>
+            </button>
+
+            <!-- Center: Search Input -->
+            <div class="search-box-wrap">
+                <span class="search-icon-label" aria-hidden="true"></span>
+                <input type="text" id="room-search-input" placeholder="ค้นหาชื่อห้อง หรือชื่อผู้สร้าง..." oninput="handleSearchInput(event)" aria-label="ค้นหาห้องสมรภูมิตามชื่อหรือผู้สร้าง">
+            </div>
+
+            <!-- Right: Filter Combobox -->
+            <div class="filter-select-wrap">
+                <label for="room-filter-select" class="sr-only">ตัวกรองประเภทห้องสมรภูมิ</label>
+                <select id="room-filter-select" class="room-filter-select" onchange="handleFilterSelect(this.value)" aria-label="กรองประเภทห้องสมรภูมิ">
+                    <option value="all"> ทุกประเภทห้อง (ทั้งหมด)</option>
+                    <option value="waiting"> ห้องที่รอผู้เล่น (มีสล็อตว่าง)</option>
+                    <option value="playing"> ห้องที่กำลังรบ</option>
+                    <option value="public"> ห้องสาธารณะ (ไม่มีรหัส)</option>
+                </select>
+            </div>
+
+            <!-- Refresh Button -->
+            <button type="button" id="btn-refresh-rooms" class="btn-refresh-rooms" onclick="triggerRefreshRooms()" aria-label="รีเฟรชรายชื่อห้องทั้งหมด">
+                <span class="spin-icon" aria-hidden="true"></span>
+                <span>รีเฟรช</span>
+            </button>
+        </div>
+
+        <!-- 4. Room List Container -->
+        <div id="rooms-list" class="rooms-grid" role="region" aria-label="รายชื่อห้องสมรภูมิทั้งหมด">
+            <div class="empty-rooms-box">
+                <div class="empty-radar-icon"></div>
+                <div class="empty-title">กำลังสแกนสัญญาณสมรภูมิ...</div>
+                <div class="empty-desc">ระบบกำลังเชื่อมต่อและค้นหาห้องที่เปิดอยู่</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         Modal 1: บังคับตั้งชื่อและเลือกโหมดการเล่นก่อนเข้าสู่ล็อบบี้
+         ========================================================= -->
+    <div id="mandatory-login-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="login-modal-title" style="display: flex;">
+        <div class="modal-card">
+            <h2 id="login-modal-title"> ลงทะเบียนนักรบเข้าสู่ระบบ</h2>
+            <p>กรุณาระบุรหัสเรียกขานและรูปแบบการควบคุมของคุณ เพื่อเข้าสู่ศูนย์บัญชาการรบ</p>
+
+            <div id="login-modal-error" class="modal-error" role="alert"></div>
+
+            <form id="mandatory-login-form" onsubmit="submitMandatoryLogin(event)">
+                <div class="modal-input-group">
+                    <label for="mand-soldier-name">รหัสเรียกขานทหาร (Callsign): *</label>
+                    <div style="display:flex; gap:8px;">
+                        <input type="text" id="mand-soldier-name" placeholder="เช่น จ่าเข้ม, Ghost01, saygar" maxlength="24" required autofocus>
+                        <button type="button" class="btn-refresh-rooms" onclick="generateRandomCallsign()" style="white-space:nowrap;" aria-label="สุ่มชื่อทหารอัตโนมัติ">
+                             สุ่มชื่อ
+                        </button>
+                    </div>
+                    <div class="modal-input-desc">ชื่อนี้จะใช้แสดงในสมรภูมิ เพื่อให้เพื่อนร่วมทีมสามารถเรียกขานและชุบชีวิตได้</div>
+                </div>
+
+                <div class="modal-input-group">
+                    <label for="mand-ui-mode">รูปแบบการควบคุมที่คุณต้องการ: *</label>
+                    <select id="mand-ui-mode" required>
+                        <option value="blind_mobile"> โหมดคนตาบอด (ปุ่มสัมผัสขนาดใหญ่พิเศษ + แผ่นปัดนิ้วสัมผัส + เสียงจำลอง 3 มิติเต็มรูปแบบ)</option>
+                        <option value="sighted_mobile"> โหมดคนตาดี - มือถือ 3D (กราฟิก 3D เต็มหน้าจอ + จอยสติ๊กอนาล็อก + ปุ่มยิงสัมผัส)</option>
+                        <option value="desktop"> โหมดคอมพิวเตอร์มาตรฐาน (กราฟิก 3D + แป้นพิมพ์ลูกศร/WASD หรือ Screen Reader)</option>
+                    </select>
+                    <div class="modal-input-desc">สามารถเปลี่ยนโหมดการควบคุมภายหลังได้ตลอดเวลา</div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="submit" class="game-btn primary-btn modal-btn" id="btn-confirm-login" style="font-size:16px;">
+                         ยืนยันข้อมูล &amp; เข้าสู่โถงสมรภูมิ
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         Modal 2: สร้างห้องใหม่ (Create New Room Modal)
+         ========================================================= -->
+    <div id="create-room-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-modal-title">
+        <div class="modal-card">
+            <h2 id="create-modal-title"> สร้างห้องสมรภูมิใหม่</h2>
+            <p>กำหนดชื่อห้องและรหัสผ่านเพื่อเปิดสมรภูมิใหม่ให้เพื่อนและผู้เล่นอื่นเข้าร่วม</p>
+
+            <div id="create-room-error" class="modal-error" role="alert"></div>
+
+            <form id="create-room-form" onsubmit="submitCreateRoom(event)">
+                <div class="modal-input-group">
+                    <label for="new-room-name">ชื่อห้องสมรภูมิ: *</label>
+                    <input type="text" id="new-room-name" placeholder="เช่น ศึกประลอง 4v4 เกาะมรณะ" maxlength="40" required autofocus>
+                </div>
+
+                <div class="modal-input-group">
+                    <label for="new-room-password">รหัสผ่านห้อง (เว้นว่างไว้หากเป็นห้องสาธารณะ):</label>
+                    <input type="password" id="new-room-password" placeholder="เว้นว่างไว้เพื่อให้ทุกคนกดเข้าเล่นได้ทันที" maxlength="32">
+                    <div class="modal-input-desc"> หากเว้นว่างไว้ ห้องจะเปิดเป็น "สาธารณะ" ให้ทุกคนกดเข้าได้ทันที</div>
+                </div>
+
+                <div class="modal-input-group">
+                    <label for="new-room-team">ฝ่ายที่คุณต้องการสังกัดเริ่มต้น:</label>
+                    <select id="new-room-team">
+                        <option value="alpha"> หน่วยรบพิเศษ (สัญลักษณ์ สีเขียว - ฝ่ายจู่โจมยุทธวิธี)</option>
+                        <option value="bravo"> ผู้ก่อการร้าย (สัญลักษณ์ สีดำ - ฝ่ายกองกำลังติดอาวุธ)</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="submit" class="game-btn primary-btn modal-btn">
+                         ยืนยันสร้างห้อง
+                    </button>
+                    <button type="button" class="game-btn secondary-btn modal-btn" onclick="closeCreateRoomModal()">
+                         ยกเลิก
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         Modal 3: ใส่รหัสผ่านเพื่อเข้าห้องล็อก (Enter Password Modal)
+         ========================================================= -->
+    <div id="password-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="password-modal-title">
+        <div class="modal-card">
+            <h2 id="password-modal-title"> ปลดล็อกห้องสมรภูมิ</h2>
+            <p id="password-modal-desc">ห้องนี้มีการตั้งรหัสผ่าน กรุณาระบุรหัสผ่านเพื่อเข้าร่วม</p>
+
+            <div id="password-modal-error" class="modal-error" role="alert"></div>
+
+            <form id="password-modal-form" onsubmit="submitPasswordJoin(event)">
+                <input type="hidden" id="password-target-room-id">
+                <div class="modal-input-group">
+                    <label for="room-password-input">รหัสผ่านห้อง: *</label>
+                    <input type="password" id="room-password-input" placeholder="พิมพ์รหัสผ่านห้องที่นี่" required autofocus>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="submit" class="game-btn primary-btn modal-btn">
+                         ยืนยันเข้าร่วมห้อง
+                    </button>
+                    <button type="button" class="game-btn secondary-btn modal-btn" onclick="closePasswordModal()">
+                         ยกเลิก
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         Modal 4: เลือกฝ่ายเพื่อเข้าร่วมเล่นห้องนี้ทันที ไม่ต้องตั้งชื่อใหม่
+         ========================================================= -->
+    <div id="join-team-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="join-team-modal-title">
+        <div class="modal-card">
+            <h2 id="join-team-modal-title"> เลือกฝ่ายเพื่อเข้าร่วมสมรภูมิ</h2>
+            <p id="join-team-modal-desc">ห้อง: <strong id="join-modal-room-name" style="color:#facc15;">-</strong></p>
+
+            <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:8px 12px; margin-bottom:14px; font-size:13px; display:flex; align-items:center; gap:8px;">
+                <span> รหัสเรียกขานทหาร:</span>
+                <strong id="join-modal-soldier-name" style="color:#38bdf8;">-</strong>
+            </div>
+
+            <div id="join-team-modal-error" class="modal-error" role="alert"></div>
+
+            <div id="join-team-password-group" class="modal-input-group" style="display:none;">
+                <label for="join-team-password-input"> รหัสผ่านห้อง (ห้องนี้มีการล็อกรหัส): *</label>
+                <input type="password" id="join-team-password-input" placeholder="พิมพ์รหัสผ่านห้องที่นี่">
+            </div>
+
+            <div>
+                <label style="display:block; font-size:13px; font-weight:700; color:#38bdf8; margin-bottom:10px;">
+                    เลือกฝ่ายที่คุณต้องการสังกัด (คลิกเพื่อเข้าเล่นทันที):
+                </label>
+                <div class="team-select-grid">
+                    <button type="button" id="btn-select-alpha" class="team-choice-btn alpha" onclick="selectTeamAndJoin('alpha')">
+                        <div style="font-size:30px; margin-bottom:4px;"></div>
+                        <div style="font-size:15px; font-weight:800; color:#86efac;">หน่วยรบพิเศษ</div>
+                        <div style="font-size:11px; color:#bbf7d0;">(สัญลักษณ์ สีเขียว)</div>
+                        <div id="alpha-slot-count" style="font-size:11px; margin-top:8px; color:#f8fafc; background:rgba(0,0,0,0.5); border-radius:6px; padding:3px 8px; width:80%;">คน: 0/4</div>
+                    </button>
+
+                    <button type="button" id="btn-select-bravo" class="team-choice-btn bravo" onclick="selectTeamAndJoin('bravo')">
+                        <div style="font-size:30px; margin-bottom:4px;"></div>
+                        <div style="font-size:15px; font-weight:800; color:#e4e4e7;">ผู้ก่อการร้าย</div>
+                        <div style="font-size:11px; color:#a1a1aa;">(สัญลักษณ์ สีดำ)</div>
+                        <div id="bravo-slot-count" style="font-size:11px; margin-top:8px; color:#f8fafc; background:rgba(0,0,0,0.5); border-radius:6px; padding:3px 8px; width:80%;">คน: 0/4</div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="modal-actions" style="margin-top:20px;">
+                <button type="button" class="game-btn secondary-btn modal-btn" onclick="closeJoinTeamModal()">
+                     ยกเลิก
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const liveAnnouncer = document.getElementById("lobby-live-announcer");
+        const roomsListEl = document.getElementById("rooms-list");
+        const statRoomsCount = document.getElementById("stat-rooms-count");
+        const statFightersCount = document.getElementById("stat-fighters-count");
+        const statSystemStatus = document.getElementById("stat-system-status");
+
+        const displaySoldierName = document.getElementById("display-soldier-name");
+        const displayUIMode = document.getElementById("display-ui-mode");
+        const mandatoryLoginModal = document.getElementById("mandatory-login-modal");
+        const mandSoldierName = document.getElementById("mand-soldier-name");
+        const mandUIMode = document.getElementById("mand-ui-mode");
+        const loginModalError = document.getElementById("login-modal-error");
+        const btnRefreshRooms = document.getElementById("btn-refresh-rooms");
+
+        let cachedRooms = [];
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        const isTouchDevice = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 900);
+        const defaultMode = isTouchDevice ? "blind_mobile" : "desktop";
+
+        const RANDOM_NAMES = [
+            "จ่าเข้ม", "ผู้กองวิหค", "เหยี่ยวดำ", "เสือสมิง", "มังกรทมิฬ",
+            "Ghost-01", "Viper-07", "Shadow-X", "Echo-Leader", "Recon-Wolf",
+            "อินทรีเหล็ก", "พยัคฆ์ขาว", "จ่าสิงห์", "หมวดปืนโต", "Delta-Force",
+            "Cobra-09", "Phantom-99", "Spectre-1", "Raven-X", "Bravoman"
+        ];
+
+        function generateRandomCallsign() {
+            const picked = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+            const num = Math.floor(Math.random() * 90 + 10);
+            mandSoldierName.value = `${picked}_${num}`;
+            mandSoldierName.focus();
+        }
+
+        function announceLobby(msg) {
+            if (!liveAnnouncer || !msg) return;
+            liveAnnouncer.innerText = msg;
+        }
+
+        function getUIModeLabel(modeKey) {
+            if (modeKey === "blind_mobile") return " โหมดคนตาบอด";
+            if (modeKey === "sighted_mobile") return " โหมดคนตาดี (มือถือ 3D)";
+            return " คอมพิวเตอร์มาตรฐาน";
+        }
+
+        function updateProfileUI(name, mode) {
+            const modeLabel = getUIModeLabel(mode);
+            if (displaySoldierName) displaySoldierName.innerText = name || "ไม่ระบุ";
+            if (displayUIMode) displayUIMode.innerText = modeLabel;
+            const profileBtn = document.getElementById("soldier-profile-btn");
+            if (profileBtn) {
+                profileBtn.setAttribute("aria-label", `ทหาร ${name || "ไม่ระบุ"} ${modeLabel} (สามารถกดเพื่อเปลี่ยนรหัสเรียกขานหรือเปลี่ยนโหมดการควบคุมได้ที่นี่)`);
+                profileBtn.title = `ทหาร ${name || "ไม่ระบุ"} • ${modeLabel} (คลิกเพื่อแก้ไขชื่อหรือเปลี่ยนโหมดควบคุม)`;
+            }
+        }
+
+        function checkLoginState() {
+            const savedName = localStorage.getItem("pk_soldier_name") || "{{ username or '' }}";
+            const savedMode = localStorage.getItem("pk_ui_mode") || defaultMode;
+            const hasLoggedIn = sessionStorage.getItem("pk_logged_in") === "true";
+
+            if (mandUIMode) mandUIMode.value = savedMode;
+            if (savedName && mandSoldierName) mandSoldierName.value = savedName;
+
+            if (!hasLoggedIn || !savedName) {
+                openLoginModal(true);
+            } else {
+                closeLoginModal();
+                updateProfileUI(savedName, savedMode);
+            }
+        }
+
+        function openLoginModal(isMandatory = false) {
+            loginModalError.style.display = "none";
+            const savedName = localStorage.getItem("pk_soldier_name") || "";
+            const savedMode = localStorage.getItem("pk_ui_mode") || defaultMode;
+            if (mandSoldierName && savedName) mandSoldierName.value = savedName;
+            if (mandUIMode && savedMode) mandUIMode.value = savedMode;
+
+            mandatoryLoginModal.style.display = "flex";
+            setTimeout(() => {
+                if (mandSoldierName) mandSoldierName.focus();
+            }, 100);
+
+            announceLobby("หน้าต่างลงทะเบียนนักรบ: กรุณาตั้งชื่อทหารและเลือกโหมดการเล่นของคุณ");
+        }
+
+        function closeLoginModal() {
+            mandatoryLoginModal.style.display = "none";
+        }
+
+        function isAnyModalOpen() {
+            const modals = [
+                document.getElementById("mandatory-login-modal"),
+                document.getElementById("create-room-modal"),
+                document.getElementById("password-modal"),
+                document.getElementById("join-team-modal")
+            ];
+            return modals.some(m => m && m.style.display === "flex");
+        }
+
+        async function submitMandatoryLogin(e) {
+            e.preventDefault();
+            const name = (mandSoldierName.value || "").trim();
+            const mode = mandUIMode.value || defaultMode;
+
+            if (!name || name.length < 2) {
+                loginModalError.style.display = "block";
+                loginModalError.innerText = "กรุณาระบุชื่อทหารอย่างน้อย 2 ตัวอักษร";
+                mandSoldierName.focus();
+                return;
+            }
+
+            localStorage.setItem("pk_soldier_name", name);
+            localStorage.setItem("pk_ui_mode", mode);
+            sessionStorage.setItem("pk_logged_in", "true");
+
+            try {
+                await fetch("/api/set_profile", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        username: name,
+                        ui_mode: mode
+                    })
+                });
+            } catch (err) {}
+
+            updateProfileUI(name, mode);
+            closeLoginModal();
+            announceLobby(`ยินดีต้อนรับทหาร ${name} เข้าสู่ศูนย์บัญชาการรบ`);
+            loadRoomsList(false);
+        }
+
+        function getActiveSoldierName() {
+            let uname = localStorage.getItem("pk_soldier_name") || (mandSoldierName ? mandSoldierName.value : "").trim();
+            if (!uname) {
+                openLoginModal(true);
+                return null;
+            }
+            return uname;
+        }
+
+        function triggerRefreshRooms() {
+            if (btnRefreshRooms) {
+                btnRefreshRooms.classList.add("spinning");
+                setTimeout(() => btnRefreshRooms.classList.remove("spinning"), 600);
+            }
+            loadRoomsList(true);
+        }
+
+        async function loadRoomsList(announce = false) {
+            // หากผู้เล่นกำลังเปิด Modal อยู่ ไม่ต้องแอบรีเฟรชเบื้องหลัง เพื่อไม่ให้รบกวนการกรอกหรือหลุดโฟกัส
+            if (!announce && isAnyModalOpen()) {
+                return;
+            }
+            try {
+                const resp = await fetch("/api/rooms");
+                const data = await resp.json();
+                if (data.status === "success") {
+                    cachedRooms = data.rooms || [];
+                    applyFiltersAndRender(announce);
+                }
+            } catch (err) {
+                if (announce) announceLobby("ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์เพื่อดึงรายชื่อห้องได้");
+            }
+        }
+
+        function handleSearchInput(e) {
+            searchQuery = (e.target.value || "").trim().toLowerCase();
+            applyFiltersAndRender(false);
+        }
+
+        function handleFilterSelect(filterType) {
+            currentFilter = filterType;
+            applyFiltersAndRender(true);
+        }
+
+        function setFilter(filterType, btnEl) {
+            currentFilter = filterType;
+            const selectEl = document.getElementById("room-filter-select");
+            if (selectEl) selectEl.value = filterType;
+            applyFiltersAndRender(true);
+        }
+
+        function applyFiltersAndRender(announce = false) {
+            let filtered = [...cachedRooms];
+
+            // 1. Text search
+            if (searchQuery) {
+                filtered = filtered.filter(r => 
+                    (r.name || "").toLowerCase().includes(searchQuery) ||
+                    (r.creator || "").toLowerCase().includes(searchQuery)
+                );
+            }
+
+            // 2. Tab filters
+            if (currentFilter === 'waiting') {
+                filtered = filtered.filter(r => r.status !== 'playing');
+            } else if (currentFilter === 'playing') {
+                filtered = filtered.filter(r => r.status === 'playing');
+            } else if (currentFilter === 'public') {
+                filtered = filtered.filter(r => !r.has_password);
+            }
+
+            // Update top metrics
+            const totalFighters = cachedRooms.reduce((acc, r) => acc + (r.total_count || 0), 0);
+            const totalHumans = cachedRooms.reduce((acc, r) => acc + (r.player_count || 0), 0);
+            const totalBots = cachedRooms.reduce((acc, r) => acc + (r.bot_count || 0), 0);
+            const roomsText = `${cachedRooms.length} ห้อง`;
+            const fightersText = `${totalFighters} นาย (คน ${totalHumans} / บอท ${totalBots})`;
+            const systemStatusText = cachedRooms.some(r => r.status === 'playing') ? "กำลังปะทะดุเดือด" : "รอผู้เปิดศึก 4v4";
+
+            if (statRoomsCount && statRoomsCount.innerText !== roomsText) statRoomsCount.innerText = roomsText;
+            if (statFightersCount && statFightersCount.innerText !== fightersText) statFightersCount.innerText = fightersText;
+            if (statSystemStatus && statSystemStatus.innerText !== systemStatusText) statSystemStatus.innerText = systemStatusText;
+
+            renderRooms(filtered);
+
+            if (announce) {
+                announceLobby(`แสดงผล ${filtered.length} ห้อง จากทั้งหมด ${cachedRooms.length} ห้อง`);
+            }
+        }
+
+        function generateCardContent(r) {
+            const lockBadge = r.has_password
+                ? `<span class="badge-pill badge-locked"> มีรหัส</span>`
+                : `<span class="badge-pill badge-public"> สาธารณะ</span>`;
+
+            const isPlaying = r.status === "playing";
+            const statusClass = isPlaying ? "playing" : "waiting";
+            const statusBadge = isPlaying
+                ? `<span class="badge-pill badge-playing"> กำลังรบ (รอบ ${r.round_num || 1}/${r.max_rounds || 5})</span>`
+                : `<span class="badge-pill badge-waiting"> รอเจ้าของห้องเริ่มเกม</span>`;
+
+            const alphaCount = r.alpha_count || 0;
+            const bravoCount = r.bravo_count || 0;
+            const isFull = r.is_full || (r.player_count >= 8);
+
+            let alphaDotsHtml = "";
+            for (let i = 0; i < 4; i++) {
+                alphaDotsHtml += `<span class="slot-dot ${i < alphaCount ? 'filled-alpha' : ''}"></span>`;
+            }
+
+            let bravoDotsHtml = "";
+            for (let i = 0; i < 4; i++) {
+                bravoDotsHtml += `<span class="slot-dot ${i < bravoCount ? 'filled-bravo' : ''}"></span>`;
+            }
+
+            let playBtnHtml = "";
+            if (isFull) {
+                playBtnHtml = `<button type="button" class="game-btn btn-join-room" disabled style="background:#1e293b !important; border:1px solid #475569 !important; color:#94a3b8 !important; cursor:not-allowed !important; opacity:0.85;"> ห้องเต็มแล้ว (8/8)</button>`;
+            } else {
+                const btnLabel = isPlaying ? " เข้าร่วมรบทันที" : " เข้าห้องเตรียมพร้อม";
+                playBtnHtml = `<button type="button" class="game-btn primary-btn btn-join-room" onclick="openJoinTeamModal('${r.id}', '${escapeHtml(r.name)}', ${r.has_password}, ${alphaCount}, ${bravoCount})">${btnLabel}</button>`;
+            }
+
+            const spectateBtnHtml = `<button type="button" class="btn-spectate-room" onclick="spectateRoom('${r.id}', '${escapeHtml(r.name)}', ${r.has_password})"> รับชมการต่อสู้</button>`;
+
+            const creatorName = escapeHtml(r.creator || 'ระบบ');
+            const specTag = (r.spectator_count > 0) ? `<span>• ผู้ชม ${r.spectator_count}</span>` : '';
+
+            return `
+                <div class="room-card-status-bar ${statusClass}"></div>
+                <div class="room-card-header">
+                    <div style="flex:1;">
+                        <h3 class="room-title">${escapeHtml(r.name)}</h3>
+                        <div class="room-badges-row">
+                            ${lockBadge}
+                            ${statusBadge}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="squad-compare-box">
+                    <div class="squad-compare-row">
+                        <span class="squad-team-label alpha"> หน่วยรบพิเศษ (${alphaCount}/4)</span>
+                        <div class="squad-slot-dots" aria-hidden="true">${alphaDotsHtml}</div>
+                    </div>
+                    <div class="squad-compare-row">
+                        <span class="squad-team-label bravo"> ผู้ก่อการร้าย (${bravoCount}/4)</span>
+                        <div class="squad-slot-dots" aria-hidden="true">${bravoDotsHtml}</div>
+                    </div>
+                </div>
+
+                <div class="room-meta-info">
+                    <span> ผู้สร้าง: ${creatorName}</span>
+                    <span>• คนจริง ${r.player_count} นาย</span>
+                    <span>• บอท ${r.bot_count} ตัว</span>
+                    ${specTag}
+                </div>
+
+                <div style="margin-top:12px;">
+                    ${playBtnHtml}
+                    ${spectateBtnHtml}
+                </div>
+            `;
+        }
+
+        function createCardElement(r, signature) {
+            const card = document.createElement("div");
+            card.className = "room-card";
+            card.id = `room-card-${r.id}`;
+            card.dataset.roomId = r.id;
+            card.dataset.sig = signature;
+            card.innerHTML = generateCardContent(r);
+            return card;
+        }
+
+        function updateCardInPlace(card, r, signature) {
+            card.dataset.sig = signature;
+            const activeEl = document.activeElement;
+            const isFocusInside = activeEl && card.contains(activeEl);
+
+            if (!isFocusInside) {
+                card.innerHTML = generateCardContent(r);
+                return;
+            }
+
+            // ถ้า Screen reader หรือคีย์บอร์ดกำลังโฟกัสปุ่มในการ์ดนี้อยู่ ให้จำปุ่มที่โฟกัสไว้แล้วคืนโฟกัสอย่างแม่นยำ
+            const isJoinBtn = activeEl.classList.contains("btn-join-room");
+            const isSpectateBtn = activeEl.classList.contains("btn-spectate-room");
+            card.innerHTML = generateCardContent(r);
+            if (isJoinBtn) {
+                const btn = card.querySelector(".btn-join-room");
+                if (btn) btn.focus();
+            } else if (isSpectateBtn) {
+                const btn = card.querySelector(".btn-spectate-room");
+                if (btn) btn.focus();
+            }
+        }
+
+        function renderRooms(rooms) {
+            if (!roomsListEl) return;
+
+            if (rooms.length === 0) {
+                if (!roomsListEl.querySelector(".empty-rooms-box")) {
+                    roomsListEl.innerHTML = `
+                        <div class="empty-rooms-box">
+                            <div class="empty-radar-icon"></div>
+                            <div class="empty-title">ไม่พบห้องสมรภูมิที่ตรงตามเงื่อนไข</div>
+                            <div class="empty-desc">คุณสามารถเปิดห้องใหม่เพื่อเริ่มต้นเป็นผู้นำทัพคนแรกได้ทันที!</div>
+                            <button type="button" class="btn-create-room" onclick="openCreateRoomModal()" style="margin: 0 auto;">
+                                 เปิดห้องสมรภูมิใหม่
+                            </button>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            const emptyBox = roomsListEl.querySelector(".empty-rooms-box");
+            if (emptyBox) emptyBox.remove();
+
+            const currentCardMap = new Map();
+            roomsListEl.querySelectorAll(".room-card").forEach(card => {
+                if (card.dataset.roomId) {
+                    currentCardMap.set(card.dataset.roomId, card);
+                }
+            });
+
+            const targetRoomIds = new Set(rooms.map(r => r.id));
+
+            // ลบห้องที่ปิดตัวไปแล้วออกอย่างปลอดภัย
+            currentCardMap.forEach((card, rId) => {
+                if (!targetRoomIds.has(rId)) {
+                    if (document.activeElement && card.contains(document.activeElement)) {
+                        if (btnRefreshRooms) btnRefreshRooms.focus();
+                    }
+                    card.remove();
+                }
+            });
+
+            // อัปเดตการ์ดเดิม หรือเพิ่มการ์ดใหม่ตามลำดับ โดยไม่ทำลายโฟกัสของ Screen Reader
+            rooms.forEach((r, idx) => {
+                const signature = `${r.status}|${r.round_num}|${r.alpha_count}|${r.bravo_count}|${r.player_count}|${r.bot_count}|${r.spectator_count}|${r.is_full}|${r.has_password}|${r.name}|${r.creator}`;
+                const card = currentCardMap.get(r.id);
+
+                if (card) {
+                    if (card.dataset.sig !== signature) {
+                        updateCardInPlace(card, r, signature);
+                    }
+                } else {
+                    const newCard = createCardElement(r, signature);
+                    const existingCards = roomsListEl.querySelectorAll(".room-card");
+                    if (idx < existingCards.length) {
+                        roomsListEl.insertBefore(newCard, existingCards[idx]);
+                    } else {
+                        roomsListEl.appendChild(newCard);
+                    }
+                }
+            });
+        }
+
+        function escapeHtml(str) {
+            return (str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // =========================================================
+        // Room Actions (Create, Join Direct, Join with Password)
+        // =========================================================
+        const createModal = document.getElementById("create-room-modal");
+        const createError = document.getElementById("create-room-error");
+        const newRoomName = document.getElementById("new-room-name");
+        const newRoomPassword = document.getElementById("new-room-password");
+        const newRoomTeam = document.getElementById("new-room-team");
+
+        function openCreateRoomModal() {
+            const soldier = getActiveSoldierName();
+            if (!soldier) return;
+
+            createError.style.display = "none";
+            newRoomName.value = "";
+            newRoomPassword.value = "";
+            createModal.style.display = "flex";
+            setTimeout(() => newRoomName.focus(), 100);
+            announceLobby("เปิดหน้าต่างสร้างห้องสมรภูมิใหม่");
+        }
+
+        function closeCreateRoomModal() {
+            createModal.style.display = "none";
+        }
+
+        async function submitCreateRoom(e) {
+            e.preventDefault();
+            const soldier = getActiveSoldierName();
+            if (!soldier) return;
+
+            const name = (newRoomName.value || "").trim();
+            const password = (newRoomPassword.value || "").trim();
+            const team = newRoomTeam.value || "alpha";
+
+            if (!name) {
+                createError.style.display = "block";
+                createError.innerText = "กรุณาระบุชื่อห้องสมรภูมิ";
+                newRoomName.focus();
+                return;
+            }
+
+            try {
+                const resp = await fetch("/api/create_room", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        name: name,
+                        password: password,
+                        creator: soldier,
+                        team: team
+                    })
+                });
+
+                const data = await resp.json();
+                if (data.status === "success") {
+                    announceLobby(`สร้างห้อง ${name} สำเร็จ! กำลังนำคุณเข้าสู่ห้อง...`);
+                    window.location.href = data.redirect || `/room/${data.room_id}`;
+                } else {
+                    const errMsg = data.msg || "ไม่สามารถสร้างห้องได้ กรุณาลองใหม่อีกครั้ง";
+                    createError.style.display = "block";
+                    createError.innerText = errMsg;
+                    announceLobby(errMsg);
+                    if (data.duplicate_name || resp.status === 409) {
+                        newRoomName.focus();
+                        newRoomName.select();
+                    }
+                }
+            } catch (err) {
+                createError.style.display = "block";
+                createError.innerText = "เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์";
+            }
+        }
+
+        const passwordModal = document.getElementById("password-modal");
+        const passwordModalDesc = document.getElementById("password-modal-desc");
+        const passwordModalError = document.getElementById("password-modal-error");
+        const roomPasswordInput = document.getElementById("room-password-input");
+        const passwordTargetRoomId = document.getElementById("password-target-room-id");
+
+        function openPasswordModal(roomId, roomName) {
+            const soldier = getActiveSoldierName();
+            if (!soldier) return;
+
+            passwordModalError.style.display = "none";
+            roomPasswordInput.value = "";
+            passwordTargetRoomId.value = roomId;
+            passwordModalDesc.innerText = `ห้อง "${roomName}" มีการตั้งรหัสผ่าน กรุณาระบุรหัสผ่านเพื่อเข้าร่วม`;
+            passwordModal.style.display = "flex";
+            setTimeout(() => roomPasswordInput.focus(), 100);
+            announceLobby(`กรุณาระบุรหัสผ่านเพื่อเข้าห้อง ${roomName}`);
+        }
+
+        function closePasswordModal() {
+            passwordModal.style.display = "none";
+        }
+
+        async function submitPasswordJoin(e) {
+            e.preventDefault();
+            const soldier = getActiveSoldierName();
+            if (!soldier) return;
+
+            const roomId = passwordTargetRoomId.value;
+            const password = (roomPasswordInput.value || "").trim();
+
+            if (!password) {
+                passwordModalError.style.display = "block";
+                passwordModalError.innerText = "กรุณากรอกรหัสผ่านห้อง";
+                roomPasswordInput.focus();
+                return;
+            }
+
+            try {
+                const resp = await fetch("/api/join_room", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        room_id: roomId,
+                        password: password,
+                        username: soldier
+                    })
+                });
+
+                const data = await resp.json();
+                if (data.status === "success") {
+                    announceLobby("รหัสผ่านถูกต้อง กำลังเข้าสู่ห้อง...");
+                    window.location.href = data.redirect || `/room/${roomId}`;
+                } else {
+                    passwordModalError.style.display = "block";
+                    passwordModalError.innerText = data.msg || "รหัสผ่านห้องไม่ถูกต้อง";
+                    roomPasswordInput.focus();
+                }
+            } catch (err) {
+                passwordModalError.style.display = "block";
+                passwordModalError.innerText = "เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์";
+            }
+        }
+
+        // =========================================================
+        // Modal 4: เลือกฝ่ายเพื่อเข้าเล่นทันที & ฟังก์ชันรับชมการต่อสู้
+        // =========================================================
+        const joinTeamModal = document.getElementById("join-team-modal");
+        let currentJoinRoom = null;
+
+        function openJoinTeamModal(roomId, roomName, hasPassword, alphaCount, bravoCount) {
+            const soldier = getActiveSoldierName();
+            if (!soldier) return;
+
+            currentJoinRoom = { roomId, roomName, hasPassword, alphaCount, bravoCount };
+            const nameEl = document.getElementById("join-modal-room-name");
+            const soldierEl = document.getElementById("join-modal-soldier-name");
+            const errEl = document.getElementById("join-team-modal-error");
+            const passGroup = document.getElementById("join-team-password-group");
+            const passInput = document.getElementById("join-team-password-input");
+            const alphaSlot = document.getElementById("alpha-slot-count");
+            const bravoSlot = document.getElementById("bravo-slot-count");
+            const btnAlpha = document.getElementById("btn-select-alpha");
+            const btnBravo = document.getElementById("btn-select-bravo");
+
+            if (nameEl) nameEl.innerText = roomName;
+            if (soldierEl) soldierEl.innerText = soldier;
+            if (errEl) errEl.style.display = "none";
+            if (passInput) passInput.value = "";
+
+            if (hasPassword) {
+                passGroup.style.display = "block";
+            } else {
+                passGroup.style.display = "none";
+            }
+
+            if (alphaSlot) alphaSlot.innerText = `คน: ${alphaCount}/4`;
+            if (bravoSlot) bravoSlot.innerText = `คน: ${bravoCount}/4`;
+
+            if (alphaCount >= 4) {
+                btnAlpha.disabled = true;
+                btnAlpha.title = "หน่วยรบพิเศษมีคนจริงเต็มแล้ว (4/4)";
+            } else {
+                btnAlpha.disabled = false;
+                btnAlpha.title = "คลิกเพื่อสังกัดหน่วยรบพิเศษ";
+            }
+
+            if (bravoCount >= 4) {
+                btnBravo.disabled = true;
+                btnBravo.title = "ผู้ก่อการร้ายมีคนจริงเต็มแล้ว (4/4)";
+            } else {
+                btnBravo.disabled = false;
+                btnBravo.title = "คลิกเพื่อสังกัดผู้ก่อการร้าย";
+            }
+
+            joinTeamModal.style.display = "flex";
+            if (hasPassword && passInput) {
+                setTimeout(() => passInput.focus(), 100);
+            } else {
+                setTimeout(() => {
+                    if (!btnAlpha.disabled) btnAlpha.focus();
+                    else if (!btnBravo.disabled) btnBravo.focus();
+                }, 100);
+            }
+            announceLobby(`เลือกฝ่ายสำหรับห้อง ${roomName}: หน่วยรบพิเศษ (สีเขียว) หรือ ผู้ก่อการร้าย (สีดำ)`);
+        }
+
+        function closeJoinTeamModal() {
+            if (joinTeamModal) joinTeamModal.style.display = "none";
+            currentJoinRoom = null;
+        }
+
+        async function selectTeamAndJoin(team) {
+            if (!currentJoinRoom) return;
+            const soldier = getActiveSoldierName();
+            if (!soldier) return;
+
+            const passInput = document.getElementById("join-team-password-input");
+            const password = passInput ? (passInput.value || "").trim() : "";
+            const errEl = document.getElementById("join-team-modal-error");
+
+            if (currentJoinRoom.hasPassword && !password) {
+                if (errEl) {
+                    errEl.style.display = "block";
+                    errEl.innerText = "กรุณากรอกรหัสผ่านห้องก่อนเลือกฝ่าย";
+                }
+                if (passInput) passInput.focus();
+                return;
+            }
+
+            const teamLabel = team === "alpha" ? "หน่วยรบพิเศษ (สีเขียว)" : "ผู้ก่อการร้าย (สีดำ)";
+            try {
+                announceLobby(`กำลังส่งคุณเข้าร่วม ${teamLabel}...`);
+                const resp = await fetch("/api/join_room", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        room_id: currentJoinRoom.roomId,
+                        password: password,
+                        username: soldier,
+                        team: team,
+                        role: "player"
+                    })
+                });
+
+                const data = await resp.json();
+                if (data.status === "success") {
+                    announceLobby(`เข้าร่วม ${teamLabel} สำเร็จ! กำลังเข้าสู่สมรภูมิ...`);
+                    window.location.href = data.redirect || "/game";
+                } else {
+                    if (errEl) {
+                        errEl.style.display = "block";
+                        errEl.innerText = data.msg || "ไม่สามารถเข้าร่วมห้องได้";
+                    }
+                    announceLobby(data.msg || "ไม่สามารถเข้าร่วมห้องได้");
+                }
+            } catch (err) {
+                if (errEl) {
+                    errEl.style.display = "block";
+                    errEl.innerText = "เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์";
+                }
+                announceLobby("เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์");
+            }
+        }
+
+        // ฟังก์ชันรับชมการต่อสู้ (Spectator Mode)
+        async function spectateRoom(roomId, roomName, hasPassword) {
+            const soldier = getActiveSoldierName();
+            if (!soldier) return;
+
+            let password = "";
+            if (hasPassword) {
+                password = prompt(`ห้อง "${roomName}" มีรหัสผ่าน กรุณาระบุรหัสผ่านเพื่อเข้ารับชม:`);
+                if (password === null) return;
+                password = password.trim();
+            }
+
+            try {
+                announceLobby(`กำลังเข้าสู่โหมดรับชมการต่อสู้ในห้อง ${roomName}...`);
+                const resp = await fetch("/api/join_room", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        room_id: roomId,
+                        password: password,
+                        username: soldier,
+                        role: "spectator"
+                    })
+                });
+                const data = await resp.json();
+                if (data.status === "success") {
+                    announceLobby("เข้าสู่โหมดรับชมการต่อสู้เรียบร้อย กำลังเปลี่ยนหน้า...");
+                    window.location.href = data.redirect || "/game";
+                } else {
+                    announceLobby(data.msg || "ไม่สามารถเข้ารับชมได้");
+                    alert(data.msg || "ไม่สามารถเข้ารับชมได้");
+                }
+            } catch (err) {
+                announceLobby("เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์");
+            }
+        }
+
+        // เริ่มต้นตรวจสอบสถานะล็อกอินและโหลดห้อง
+        window.addEventListener("DOMContentLoaded", () => {
+            checkLoginState();
+            loadRoomsList(false);
+            // ออโต้รีเฟรชรายชื่อห้องทุกๆ 12 วินาที (อัปเดตแบบ In-place ไม่ทำลายโฟกัส Screen Reader)
+            setInterval(() => loadRoomsList(false), 12000);
+        });
+
+        // ปิด modal ด้วยปุ่ม ESC
+        window.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                if (createModal.style.display === "flex") closeCreateRoomModal();
+                if (passwordModal.style.display === "flex") closePasswordModal();
+                if (joinTeamModal && joinTeamModal.style.display === "flex") closeJoinTeamModal();
+            }
+        });
+    </script>
+</body>
+</html>
