@@ -3437,14 +3437,14 @@ socket.on("hq_radio_voice", (d) => {
 // ==========================================
 const casterVoiceSystem = {
     enabled: true,
-    activeSource: null,
-    activePriority: null,
-    activeLevel: 0,
-    pendingTimer: null,
-    pendingLevel: 0,
     queuedClip: null,
-    isPlaying: false,
-    playToken: 0,
+    // แยก 2 ช่องเสียงนักพากย์คู่ดูโอพร้อมสเตอริโอแพนเล็กน้อยเหมือนโต๊ะพากย์จริง:
+    // - นักพากย์ชาย (Puck): แพนซ้ายเล็กน้อย (-0.24)
+    // - นักพากย์หญิง (Aoede): แพนขวาเล็กน้อย (+0.24)
+    channels: {
+        male: { pan: -0.24, source: null, gain: null, timer: null, level: 0, isPlaying: false, token: 0 },
+        female: { pan: 0.24, source: null, gain: null, timer: null, level: 0, isPlaying: false, token: 0 },
+    },
 
     updateUI() {
         const btn = document.getElementById("spec-caster-toggle-btn");
@@ -3464,25 +3464,49 @@ const casterVoiceSystem = {
         return 1;
     },
 
+    resolveChannelKey(d) {
+        const v = String((d && d.voice) || "").trim().toLowerCase();
+        return v === "aoede" ? "female" : "male";
+    },
+
+    getChannelActiveLevel(chKey) {
+        const ch = this.channels[chKey];
+        if (!ch) return 0;
+        return (ch.isPlaying || ch.timer) ? (ch.level || 1) : 0;
+    },
+
+    getMaxActiveLevel() {
+        return Math.max(this.getChannelActiveLevel("male"), this.getChannelActiveLevel("female"));
+    },
+
+    stopChannel(chKey) {
+        const ch = this.channels[chKey];
+        if (!ch) return;
+        ch.token += 1;
+        if (ch.timer) {
+            clearTimeout(ch.timer);
+            ch.timer = null;
+        }
+        if (ch.source) {
+            try { ch.source.onended = null; } catch (e) {}
+            try { ch.source.stop(); } catch (e) {}
+            try { ch.source.disconnect(); } catch (e) {}
+            ch.source = null;
+        }
+        if (ch.gain) {
+            try { ch.gain.disconnect(); } catch (e) {}
+            ch.gain = null;
+        }
+        ch.isPlaying = false;
+        ch.level = 0;
+    },
+
     stop(clearQueue = true) {
-        this.playToken += 1;
         if (clearQueue) {
             this.queuedClip = null;
         }
-        if (this.pendingTimer) {
-            clearTimeout(this.pendingTimer);
-            this.pendingTimer = null;
-        }
-        this.pendingLevel = 0;
-        if (this.activeSource) {
-            try { this.activeSource.onended = null; } catch (e) {}
-            try { this.activeSource.stop(); } catch (e) {}
-            try { this.activeSource.disconnect(); } catch (e) {}
-            this.activeSource = null;
-        }
-        this.isPlaying = false;
-        this.activePriority = null;
-        this.activeLevel = 0;
+        this.stopChannel("male");
+        this.stopChannel("female");
     },
 
     toggleMute() {
@@ -3502,20 +3526,35 @@ const casterVoiceSystem = {
         if (!playerState || !playerState.is_spectator) return;
         if (!this.enabled) return;
 
-        const prio = d.priority || "low";
         const newLevel = this.resolveLevel(d);
-        const curLevel = this.isPlaying ? (this.activeLevel || 1) : (this.pendingTimer ? (this.pendingLevel || 1) : 0);
+        const targetKey = this.resolveChannelKey(d);
+        const otherKey = targetKey === "male" ? "female" : "male";
+        const targetCurLevel = this.getChannelActiveLevel(targetKey);
+        const otherCurLevel = this.getChannelActiveLevel(otherKey);
+        const curMaxLevel = Math.max(targetCurLevel, otherCurLevel);
         let preempted = false;
+        let isCoCastL2 = false;
 
-        // ระบบจัดลำดับความสำคัญ 4 ระดับ (1 < 2 < 3 < 4):
-        // - ระดับสูงกว่า (เช่น 2 ตัด 1, 3 ตัด 1-2, 4 ตัด 1-3) -> หยุดเสียงระดับต่ำกว่าแล้วพูดอันสำคัญกว่าทันที!
-        // - ระดับ 4 ชนระดับ 4 -> เก็บคิวไว้ 1 ช่องเพื่อไม่พลาดประกาศแชมป์/จบรอบ
-        // - ระดับเท่ากันหรือต่ำกว่า -> ไม่แทรกทับเสียงที่กำลังพูดอยู่
-        if (curLevel > 0) {
-            if (newLevel > curLevel) {
-                this.stop(true);
+        // ระบบจัดลำดับความสำคัญ 4 ระดับ + พากย์คู่สเตอริโอรับส่งใน Level 2:
+        // - ระดับสูงกว่า (L2 ตัด L1, L3 ตัด L1-2, L4 ตัด L1-3) -> หยุดทุกช่องที่ระดับต่ำกว่าทันที!
+        // - Level 2 ชน Level 2 คนละนักพากย์ (ชายซ้าย <-> หญิงขวา) -> ให้พูดรับส่งทับกันได้แบบสเตอริโอ (ไม่ตัดช็อตสำคัญทิ้ง!)
+        // - Level 4 ชน Level 4 -> เข้าคิว 1 ช่องไม่ให้พลาดประกาศแชมป์/จบรอบ
+        if (curMaxLevel > 0) {
+            if (newLevel > curMaxLevel) {
+                if (targetCurLevel > 0 && targetCurLevel < newLevel) this.stopChannel(targetKey);
+                if (otherCurLevel > 0 && otherCurLevel < newLevel) this.stopChannel(otherKey);
+                this.queuedClip = null;
                 preempted = true;
-            } else if (newLevel === 4 && curLevel === 4 && this.isPlaying) {
+            } else if (newLevel === 2 && curMaxLevel === 2 && targetCurLevel === 0 && otherCurLevel === 2) {
+                // อีกเสียงหนึ่งว่างอยู่ -> อนุญาตให้พูดแทรกคู่กันแบบแยกซ้าย-ขวาได้ทันที!
+                isCoCastL2 = true;
+                const otherCh = this.channels[otherKey];
+                if (otherCh && otherCh.gain && audioCtx) {
+                    try {
+                        otherCh.gain.gain.setTargetAtTime(0.48, audioCtx.currentTime, 0.06);
+                    } catch (e) {}
+                }
+            } else if (newLevel === 4 && curMaxLevel === 4) {
                 this.queuedClip = Object.assign({}, d, { delay_ms: 120 });
                 return;
             } else {
@@ -3523,19 +3562,28 @@ const casterVoiceSystem = {
             }
         }
 
-        const myToken = ++this.playToken;
-        const delayMs = preempted ? 60 : Math.max(0, Number(d.delay_ms) || 0);
+        const ch = this.channels[targetKey];
+        const myToken = ++ch.token;
+        ch.level = newLevel;
+        const delayMs = preempted ? 60 : (isCoCastL2 ? 120 : Math.max(0, Number(d.delay_ms) || 0));
+
         const playNow = async () => {
-            this.pendingTimer = null;
-            this.pendingLevel = 0;
-            if (myToken !== this.playToken) return;
-            if (!this.enabled || !playerState || !playerState.is_spectator) return;
+            ch.timer = null;
+            if (myToken !== ch.token) return;
+            if (!this.enabled || !playerState || !playerState.is_spectator) {
+                ch.level = 0;
+                return;
+            }
             ensureAudioContext();
-            if (!audioCtx) return;
+            if (!audioCtx) {
+                ch.level = 0;
+                return;
+            }
             if (audioCtx.state === "suspended") {
                 try { await audioCtx.resume(); } catch (e) {}
             }
-            if (myToken !== this.playToken) return;
+            if (myToken !== ch.token) return;
+
             let buf = null;
             try {
                 if (typeof audioLoader !== "undefined" && audioLoader && typeof audioLoader.load === "function") {
@@ -3551,33 +3599,62 @@ const casterVoiceSystem = {
                     }
                 } catch (e) {}
             }
-            if (myToken !== this.playToken) return;
-            if (!buf || !this.enabled || !playerState || !playerState.is_spectator) return;
-
-            if (this.activeSource) {
-                try { this.activeSource.onended = null; } catch (e) {}
-                try { this.activeSource.stop(); } catch (e) {}
-                try { this.activeSource.disconnect(); } catch (e) {}
-                this.activeSource = null;
+            if (myToken !== ch.token) return;
+            if (!buf || !this.enabled || !playerState || !playerState.is_spectator) {
+                ch.level = 0;
+                return;
             }
+
+            // เคลียร์เสียงเก่าเฉพาะช่องตัวเองหากยังมีค้าง
+            if (ch.source) {
+                try { ch.source.onended = null; } catch (e) {}
+                try { ch.source.stop(); } catch (e) {}
+                try { ch.source.disconnect(); } catch (e) {}
+                ch.source = null;
+            }
+            if (ch.gain) {
+                try { ch.gain.disconnect(); } catch (e) {}
+                ch.gain = null;
+            }
+
             const src = audioCtx.createBufferSource();
             src.buffer = buf;
             const gain = audioCtx.createGain();
-            const vol = Math.max(0.15, Math.min(1.0, Number(d.volume) || 0.65));
+            const baseVol = Math.max(0.15, Math.min(1.0, Number(d.volume) || 0.65));
+            const vol = isCoCastL2 ? Math.min(baseVol, 0.62) : baseVol;
             gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-            src.connect(gain);
-            gain.connect(audioCtx.destination);
-            this.activeSource = src;
-            this.activePriority = prio;
-            this.activeLevel = newLevel;
-            this.isPlaying = true;
+
+            // แพนสเตอริโอเล็กน้อย: ชายซ้าย (-0.24) / หญิงขวา (+0.24) เพื่อให้เสียงไม่ทับกันและมีมิติเหมือนห้องส่งจริง
+            if (typeof audioCtx.createStereoPanner === "function") {
+                const panner = audioCtx.createStereoPanner();
+                panner.pan.setValueAtTime(ch.pan, audioCtx.currentTime);
+                src.connect(gain);
+                gain.connect(panner);
+                panner.connect(audioCtx.destination);
+            } else {
+                src.connect(gain);
+                gain.connect(audioCtx.destination);
+            }
+
+            ch.source = src;
+            ch.gain = gain;
+            ch.level = newLevel;
+            ch.isPlaying = true;
+
             src.onended = () => {
-                if (this.activeSource === src) {
-                    this.activeSource = null;
-                    this.isPlaying = false;
-                    this.activePriority = null;
-                    this.activeLevel = 0;
-                    if (this.queuedClip && this.enabled && playerState && playerState.is_spectator) {
+                if (ch.source === src) {
+                    ch.source = null;
+                    ch.gain = null;
+                    ch.isPlaying = false;
+                    ch.level = 0;
+                    // คืนระดับเสียงอีกช่องหากกำลังพูดอยู่
+                    const otherCh = this.channels[otherKey];
+                    if (otherCh && otherCh.isPlaying && otherCh.gain && audioCtx) {
+                        try {
+                            otherCh.gain.gain.setTargetAtTime(0.65, audioCtx.currentTime, 0.08);
+                        } catch (e) {}
+                    }
+                    if (this.queuedClip && this.getMaxActiveLevel() === 0 && this.enabled && playerState && playerState.is_spectator) {
                         const nextClip = this.queuedClip;
                         this.queuedClip = null;
                         this.handleIncoming(nextClip);
@@ -3587,19 +3664,17 @@ const casterVoiceSystem = {
             try {
                 src.start(0);
             } catch (e) {
-                this.isPlaying = false;
-                this.activeSource = null;
-                this.activePriority = null;
-                this.activeLevel = 0;
+                ch.isPlaying = false;
+                ch.source = null;
+                ch.gain = null;
+                ch.level = 0;
             }
         };
 
         if (delayMs > 0) {
-            if (this.pendingTimer) clearTimeout(this.pendingTimer);
-            this.pendingLevel = newLevel;
-            this.pendingTimer = setTimeout(playNow, delayMs);
+            if (ch.timer) clearTimeout(ch.timer);
+            ch.timer = setTimeout(playNow, delayMs);
         } else {
-            this.pendingLevel = newLevel;
             playNow();
         }
     }
