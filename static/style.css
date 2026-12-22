@@ -3526,6 +3526,26 @@ body.is-spectator-mode .sighted-radar-btns {
     display: none !important;
 }
 
+#spectator-banner {
+    width: 100%;
+    max-width: 960px;
+    padding: 6px 12px !important;
+    margin: 4px auto !important;
+    box-sizing: border-box;
+}
+
+#spectator-banner .victory-btn {
+    width: auto !important;
+    min-width: unset !important;
+    min-height: unset !important;
+    padding: 5px 10px !important;
+    margin: 0 !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
 body.mode-sighted-mobile.is-spectator-mode #viewport-3d-shell {
     height: 100% !important;
 }
